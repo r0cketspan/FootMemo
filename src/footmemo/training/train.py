@@ -1,4 +1,12 @@
-"""`footmemo train` — Unsloth 4bit QLoRA SFT. torch/unsloth 는 run_training 안에서만 import 한다."""
+# -*- coding: utf-8 -*-
+"""`footmemo train` — Unsloth 4bit QLoRA SFT 학습 CLI(FR-15~17, D16).
+
+원칙: GPU 락("train")을 잡은 뒤에만 학습한다(NFR-02). run 디렉터리는 덮어쓰지 않고 run_id 단위로 새로 만든다(A10).
+실패(OOM·중단·예외)는 summary.json·metrics 에 기록을 남긴 뒤 TrainingError(exit_code) 로 올린다 —
+OOM 이면 다음 시도 설정(max_seq_len 1024→512, 필요 시 rank 16→8)을 제안한다(FR-16, arch 9장).
+어댑터는 adapter.tmp 에 저장 후 rename(원자적). torch/unsloth/trl 은 함수 안에서만 import 한다
+(GPU 경계 함수는 테스트에서 monkeypatch).
+"""
 from __future__ import annotations
 
 import argparse
@@ -31,7 +39,15 @@ QWEN_RESPONSE_PART = "<|im_start|>assistant\n"
 
 # ---------------------------------------------------------------- config
 
+# ─────────────────────────────────────────────
+# 설정 dict 키 검증
+# - 모르는 키·누락 키 모두 ValueError (12 test #2)
+# ─────────────────────────────────────────────
 def _from_dict(cls, d: object, where: str):
+    """d 가 dataclass cls 의 필드와 정확히 같은 키를 갖는지 검사한다.
+
+    오타 키를 조용히 무시하면 의도와 다른 하이퍼파라미터로 학습하게 되므로 엄격히 거부한다.
+    """
     if not isinstance(d, dict):
         raise ValueError(f"{where}: mapping 이어야 합니다")
     names = {f.name for f in fields(cls)}
@@ -44,16 +60,26 @@ def _from_dict(cls, d: object, where: str):
     return d
 
 
+# ─────────────────────────────────────────────
+# LoRA 설정
+# - r·alpha·dropout·target_modules (FR-15, OOM 시 r 16→8 — FR-16)
+# ─────────────────────────────────────────────
 @dataclass(frozen=True)
 class LoraConfig:
+    """LoRA 어댑터 하이퍼파라미터."""
     r: int
     alpha: int
     dropout: float
     target_modules: tuple[str, ...]
 
 
+# ─────────────────────────────────────────────
+# SFT 학습 인자
+# - configs/training.yaml train 절과 1:1
+# ─────────────────────────────────────────────
 @dataclass(frozen=True)
 class TrainArgs:
+    """SFTConfig 로 넘기는 학습 인자."""
     per_device_train_batch_size: int
     gradient_accumulation_steps: int
     num_train_epochs: float
@@ -69,20 +95,35 @@ class TrainArgs:
     train_on_responses_only: bool
 
 
+# ─────────────────────────────────────────────
+# 체크포인트 val EM 설정
+# - 표본 수·생성 길이 상한
+# ─────────────────────────────────────────────
 @dataclass(frozen=True)
 class ValEmConfig:
+    """체크포인트별 val EM 측정 설정."""
     max_samples: int
     max_new_tokens: int
 
 
+# ─────────────────────────────────────────────
+# 기본 데이터 경로
+# - CLI --train/--val 미지정 시 사용
+# ─────────────────────────────────────────────
 @dataclass(frozen=True)
 class DataConfig:
+    """기본 train/val 파일 경로."""
     train_path: str
     val_path: str
 
 
+# ─────────────────────────────────────────────
+# 학습 설정 전체
+# - configs/training.yaml 로 관리 (FR-15)
+# ─────────────────────────────────────────────
 @dataclass(frozen=True)
 class TrainConfig:
+    """학습 설정 최상위."""
     model_name: str
     load_in_4bit: bool
     max_seq_len: int
@@ -91,8 +132,13 @@ class TrainConfig:
     val_em: ValEmConfig
     data: DataConfig
 
+    # ─────────────────────────────────────────────
+    # dict → TrainConfig
+    # - 절마다 _from_dict 로 키 검증
+    # ─────────────────────────────────────────────
     @staticmethod
     def from_dict(d: dict) -> "TrainConfig":
+        """YAML dict 를 검증해 TrainConfig 로 만든다."""
         top = _from_dict(TrainConfig, d, "training")
         lora = dict(_from_dict(LoraConfig, top["lora"], "lora"))
         lora["target_modules"] = tuple(lora["target_modules"])
@@ -105,17 +151,32 @@ class TrainConfig:
         )
 
 
+# ─────────────────────────────────────────────
+# training.yaml 로드
+# - 기본 configs/training.yaml (12 test #1)
+# ─────────────────────────────────────────────
 def load_train_config(path: Path | None = None) -> TrainConfig:
+    """학습 설정 파일을 읽어 TrainConfig 로 만든다."""
     return TrainConfig.from_dict(load_yaml(path if path is not None else get_paths().configs / "training.yaml"))
 
 
+# ─────────────────────────────────────────────
+# run_id 생성
+# - '<YYYYmmdd-HHMMSS>-<tag>', tag 는 [a-z0-9-] (12 test #3)
+# ─────────────────────────────────────────────
 def make_run_id(tag: str, now: datetime | None = None) -> str:
+    """시각과 tag 로 run_id 를 만든다."""
     if not RUN_ID_RE.match(tag):
         raise ValueError(f"tag 는 [a-z0-9-]만 허용: {tag!r}")
     return f"{(now or datetime.now()).strftime('%Y%m%d-%H%M%S')}-{tag}"
 
 
+# ─────────────────────────────────────────────
+# OOM 시 다음 설정 제안
+# - max_seq_len 먼저 512 로, 이미 512 이하면 lora.r 8 로 (FR-16, 12 test #4)
+# ─────────────────────────────────────────────
 def oom_suggestion(cfg: TrainConfig) -> str | None:
+    """OOM 후 다음 시도에 쓸 설정 변경을 제안한다. 더 줄일 게 없으면 None."""
     if cfg.max_seq_len > 512:
         return f"max_seq_len {cfg.max_seq_len}→512"
     if cfg.lora.r > 8:
@@ -125,17 +186,32 @@ def oom_suggestion(cfg: TrainConfig) -> str | None:
 
 # ---------------------------------------------------------------- val EM
 
+# ─────────────────────────────────────────────
+# val EM 정규화
+# - NFKC + casefold + 공백·구두점 제거
+# - 21 평가 지표와 별개
+# ─────────────────────────────────────────────
 def normalize_answer(s: str) -> str:
     """12 내부 val EM 전용(val_em_normalized_exact). 21 평가 지표와 별개."""
     s = unicodedata.normalize("NFKC", s).casefold()
     return "".join(ch for ch in s if not ch.isspace() and not unicodedata.category(ch).startswith("P"))
 
 
+# ─────────────────────────────────────────────
+# 정규화 후 일치
+# - 12 test #20
+# ─────────────────────────────────────────────
 def exact_match(pred: str, gold: str) -> bool:
+    """정규화한 예측과 정답이 같은지 반환한다."""
     return normalize_answer(pred) == normalize_answer(gold)
 
 
+# ─────────────────────────────────────────────
+# val 질문 답변 생성
+# - 학습과 같은 render_chat, greedy — Memory 서버 생성과 동일 조건
+# ─────────────────────────────────────────────
 def generate_answers(model, tokenizer, questions: list[str], max_new_tokens: int) -> list[str]:
+    """질문 목록에 대해 현재 어댑터로 답변을 생성한다."""
     from unsloth import FastLanguageModel
 
     FastLanguageModel.for_inference(model)
@@ -148,7 +224,12 @@ def generate_answers(model, tokenizer, questions: list[str], max_new_tokens: int
     return answers
 
 
+# ─────────────────────────────────────────────
+# messages → (질문, 정답)
+# - 마지막 assistant 앞의 마지막 user 를 질문으로
+# ─────────────────────────────────────────────
 def _qa_pairs(rows: list[list[dict]]) -> list[tuple[str, str]]:
+    """각 행에서 (질문, 정답) 쌍을 뽑는다."""
     pairs = []
     for messages in rows:
         user = [m["content"] for m in messages[:-1] if m["role"] == "user"]
@@ -156,7 +237,12 @@ def _qa_pairs(rows: list[list[dict]]) -> list[tuple[str, str]]:
     return pairs
 
 
+# ─────────────────────────────────────────────
+# 체크포인트 디렉터리 목록
+# - checkpoint-<숫자> 만, step 오름차순
+# ─────────────────────────────────────────────
 def _checkpoint_dirs(ckpt_root: Path) -> list[Path]:
+    """체크포인트 디렉터리를 step 순으로 반환한다."""
     found = []
     for p in ckpt_root.glob("checkpoint-*"):
         suffix = p.name.split("-", 1)[1]
@@ -165,8 +251,17 @@ def _checkpoint_dirs(ckpt_root: Path) -> list[Path]:
     return [p for _, p in sorted(found)]
 
 
+# ─────────────────────────────────────────────
+# 체크포인트별 val EM
+# - 체크포인트 어댑터를 추가 로드 → 측정 → default 로 복귀 후 삭제
+# - 기록 step 은 global_step(비감소) — metrics.jsonl 계약 유지 (FR-17)
+# ─────────────────────────────────────────────
 def _eval_checkpoints(model, tokenizer, ckpt_root: Path, val_rows: list[list[dict]], cfg: TrainConfig,
                       writer: MetricsWriter, global_step: int, max_steps: int) -> list[dict]:
+    """각 체크포인트의 val EM 을 측정해 기록하고 결과 목록을 반환한다.
+
+    Loss 만으로 지식 습득을 판단하지 않기 위해(NFR-13) 체크포인트별 정답률을 함께 남긴다.
+    """
     pairs = _qa_pairs(val_rows)[: cfg.val_em.max_samples]
     results = []
     for ckpt in _checkpoint_dirs(ckpt_root):
@@ -185,7 +280,12 @@ def _eval_checkpoints(model, tokenizer, ckpt_root: Path, val_rows: list[list[dic
     return results
 
 
+# ─────────────────────────────────────────────
+# 체크포인트 epoch 조회
+# - trainer_state.json 없음·손상 → None
+# ─────────────────────────────────────────────
 def _checkpoint_epoch(ckpt: Path) -> float | None:
+    """체크포인트의 epoch 값을 읽는다."""
     import json
 
     try:
@@ -196,13 +296,28 @@ def _checkpoint_epoch(ckpt: Path) -> float | None:
 
 # ---------------------------------------------------------------- GPU 경계(테스트에서 monkeypatch)
 
+# ─────────────────────────────────────────────
+# 학습 실패 예외
+# - exit_code: 2 사용법, 5 OOM, 6 GPU 없음, 130 중단, 1 기타
+# - run_dir_created 면 CLI 가 run_id 를 출력 — 사용자가 기록 위치를 찾게
+# ─────────────────────────────────────────────
 class TrainingError(Exception):
+    """학습 실패. 종료코드와 run 디렉터리 생성 여부를 담는다."""
+    # ─────────────────────────────────────────────
+    # 종료코드·메시지 저장
+    # ─────────────────────────────────────────────
     def __init__(self, exit_code: int, message: str, *, run_dir_created: bool) -> None:
+        """종료코드·메시지·run 디렉터리 생성 여부를 저장한다."""
         super().__init__(message)
         self.exit_code = exit_code
         self.run_dir_created = run_dir_created
 
 
+# ─────────────────────────────────────────────
+# GPU 런타임 초기화
+# - unsloth 를 transformers/trl 보다 먼저 import (패치 순서)
+# - CUDA 없음 → EXIT_NO_CUDA
+# ─────────────────────────────────────────────
 def _init_runtime() -> dict:
     """unsloth 를 transformers/trl 보다 먼저 import(torch 도 여기서 로드)하고 CUDA 를 확인한다."""
     import unsloth  # noqa: F401
@@ -215,13 +330,23 @@ def _init_runtime() -> dict:
     return {"bf16": bool(is_bfloat16_supported()), "gpu_name": torch.cuda.get_device_name(0)}
 
 
+# ─────────────────────────────────────────────
+# TensorBoard writer 생성
+# - logdir = experiments/<run_id>/tb (NFR-17)
+# ─────────────────────────────────────────────
 def _make_tb_writer(tb_dir: Path):
+    """TensorBoard SummaryWriter 를 만든다."""
     from torch.utils.tensorboard import SummaryWriter
 
     return SummaryWriter(log_dir=str(tb_dir))
 
 
+# ─────────────────────────────────────────────
+# 베이스 4bit 로드 + LoRA 부착
+# - FR-15 QLoRA 고정 (D16)
+# ─────────────────────────────────────────────
 def _load_model(cfg: TrainConfig):
+    """베이스 모델을 로드하고 LoRA 어댑터를 붙인다."""
     from unsloth import FastLanguageModel
 
     model, tokenizer = FastLanguageModel.from_pretrained(
@@ -233,6 +358,11 @@ def _load_model(cfg: TrainConfig):
     return model, tokenizer
 
 
+# ─────────────────────────────────────────────
+# SFTTrainer 구성
+# - report_to=none — 기록은 MetricsWriter 가 담당 (W&B 미사용, NFR-17)
+# - train_on_responses_only 없으면 경고 후 전체 토큰 loss 로 진행 (D26)
+# ─────────────────────────────────────────────
 def _make_trainer(cfg: TrainConfig, model, tokenizer, train_ds, eval_ds, *, output_dir: Path,
                   max_steps: int | None, bf16: bool, callback):
     """(trainer, train_on_responses_only 적용 여부)."""
@@ -263,7 +393,12 @@ def _make_trainer(cfg: TrainConfig, model, tokenizer, train_ds, eval_ds, *, outp
     return trainer, applied
 
 
+# ─────────────────────────────────────────────
+# peak VRAM 할당·예약
+# - torch 미로드면 (None, None)
+# ─────────────────────────────────────────────
 def _vram_peaks() -> tuple[float | None, float | None]:
+    """peak 할당·예약 VRAM(MiB)을 반환한다."""
     torch = sys.modules.get("torch")
     if torch is None or not torch.cuda.is_available():
         return None, None
@@ -271,7 +406,11 @@ def _vram_peaks() -> tuple[float | None, float | None]:
             round(torch.cuda.max_memory_reserved() / 2**20, 1))
 
 
+# ─────────────────────────────────────────────
+# 루트 기준 상대경로
+# ─────────────────────────────────────────────
 def _rel(path: Path) -> str:
+    """경로를 프로젝트 루트 기준 상대경로로 표시한다."""
     try:
         return str(Path(path).resolve().relative_to(get_paths().root.resolve()))
     except ValueError:
@@ -280,6 +419,11 @@ def _rel(path: Path) -> str:
 
 # ---------------------------------------------------------------- 학습
 
+# ─────────────────────────────────────────────
+# 학습 진입점 (GPU 락 보유)
+# - acquire_gpu_lock('train') 실패 시 GpuLockError 그대로 (12 test #21)
+# - 락은 성공·실패 모두 해제
+# ─────────────────────────────────────────────
 def run_training(cfg: TrainConfig, *, train_path: Path, val_path: Path | None, run_id: str,
                  max_steps: int | None = None, resume: bool = False, config_path: Path | None = None) -> dict:
     """성공 시 summary 반환. 실패는 기록을 남긴 뒤 TrainingError(exit_code) 로 올린다. GpuLockError 는 그대로."""
@@ -291,8 +435,19 @@ def run_training(cfg: TrainConfig, *, train_path: Path, val_path: Path | None, r
         lock.release()
 
 
+# ─────────────────────────────────────────────
+# 락 보유 상태의 학습 본체
+# - run 디렉터리 존재 시 덮어쓰기 금지, resume 은 어댑터 미저장 run 만 (12 test #22)
+# - 데이터 오류는 run 디렉터리를 만들기 전에 실패
+# - 어댑터 adapter.tmp → os.replace (원자적, 12 test G2)
+# - OOM → 제안 포함 EXIT_OOM, Ctrl+C → 마지막 체크포인트 안내 EXIT_INTERRUPTED (12 test #23, #24)
+# ─────────────────────────────────────────────
 def _run_locked(cfg: TrainConfig, *, train_path: Path, val_path: Path | None, run_id: str,
                 max_steps: int | None, resume: bool, config_path: Path | None) -> dict:
+    """데이터 검증 → 모델 로드 → 학습 → 어댑터 저장 → 체크포인트 val EM → summary 기록.
+
+    실패해도 summary.json 과 metrics 마지막 status 줄을 남겨 관리자 화면·사용자가 원인을 볼 수 있게 한다.
+    """
     paths = get_paths()
     exp = paths.experiments / run_id
     out = paths.memory_models / run_id
@@ -391,8 +546,13 @@ def _run_locked(cfg: TrainConfig, *, train_path: Path, val_path: Path | None, ru
         writer.close()
 
 
+# ─────────────────────────────────────────────
+# 실패 기록
+# - summary.json 원자적 기록 + status 레코드
+# ─────────────────────────────────────────────
 def _record_failure(writer: MetricsWriter, summary: dict, exp: Path, trainer, status: str,
                     error_kind: str | None, message: str | None, suggestion: str | None) -> None:
+    """실패 상태를 summary.json 과 metrics 에 기록한다."""
     state = getattr(trainer, "state", None)
     step = int(getattr(state, "global_step", 0) or 0)
     max_steps = getattr(state, "max_steps", None) or summary["max_steps"]
@@ -405,7 +565,12 @@ def _record_failure(writer: MetricsWriter, summary: dict, exp: Path, trainer, st
 
 # ---------------------------------------------------------------- CLI
 
+# ─────────────────────────────────────────────
+# `train` 서브커맨드 등록
+# - --tag/--run-id/--resume 상호 배타, --val/--no-val 상호 배타
+# ─────────────────────────────────────────────
 def register(subparsers) -> None:
+    """train 서브커맨드를 등록한다."""
     p = subparsers.add_parser("train", help="QLoRA SFT 학습(GPU)")
     p.add_argument("--config", type=Path, default=None, help="기본 configs/training.yaml")
     p.add_argument("--train", type=Path, default=None, help="기본 config data.train_path")
@@ -420,12 +585,22 @@ def register(subparsers) -> None:
     p.set_defaults(func=run)
 
 
+# ─────────────────────────────────────────────
+# 상대경로 → 루트 기준 절대경로
+# ─────────────────────────────────────────────
 def _resolve(path: Path | str) -> Path:
+    """상대경로를 프로젝트 루트 기준으로 바꾼다."""
     path = Path(path)
     return path if path.is_absolute() else get_paths().root / path
 
 
+# ─────────────────────────────────────────────
+# `train` 실행
+# - 인자·설정 오류는 학습 전에 EXIT_USAGE
+# - TrainingError 는 메시지 + run_id 출력 후 해당 종료코드
+# ─────────────────────────────────────────────
 def run(args: argparse.Namespace) -> int:
+    """인자를 해석해 run_training 을 실행하고 결과를 출력한다."""
     config_path = _resolve(args.config) if args.config is not None else get_paths().configs / "training.yaml"
     try:
         cfg = load_train_config(config_path)

@@ -1,4 +1,10 @@
-"""앱 DB ORM 모델(arch 6장). SQLite/MariaDB 공통 — SQLite 전용 구문 미사용(NFR-15)."""
+# -*- coding: utf-8 -*-
+"""앱 DB ORM 모델(arch 6장) — 메인 API·검증·비용 원장·관리자 기능이 공유하는 테이블 정의(FR-37).
+
+원칙: SQLite/MariaDB 공통 — DB 전용 구문을 쓰지 않는다(NFR-15, test D2 가 이 파일 텍스트를 검사).
+시간은 aware datetime 만 받아 UTC 로 저장한다(naive 는 거부). 값 상수는 다른 작업이 import 하므로
+값 변경 금지, 추가만(03 spec 2.2). 마이그레이션(migrations/)은 이 모듈을 import 하지 않는다.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -29,33 +35,66 @@ USAGE_PURPOSES = ("qa_gen", "verify", "eval", "executive")
 USAGE_STATUSES = ("reserved", "committed", "failed")
 
 
+# ─────────────────────────────────────────────
+# 선언적 베이스
+# - NAMING_CONVENTION 으로 제약 이름 고정 — Alembic 마이그레이션과 이름 일치 (test G2)
+# ─────────────────────────────────────────────
 class Base(DeclarativeBase):
+    """모든 앱 DB 모델의 베이스. 제약 이름 규칙을 메타데이터에 건다."""
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
+# ─────────────────────────────────────────────
+# 현재 UTC 시각
+# - 테스트가 monkeypatch 하는 지점 (test T4)
+# ─────────────────────────────────────────────
 def utcnow() -> datetime:
+    """aware UTC 현재 시각을 반환한다."""
     return datetime.now(timezone.utc)
 
 
+# ─────────────────────────────────────────────
+# 컬럼 기본값용 utcnow 래퍼
+# - 호출 시점에 모듈 속성 utcnow 를 조회 — monkeypatch 반영
+# ─────────────────────────────────────────────
 def _utcnow() -> datetime:
     # 기본값 콜러블이 모듈 속성 utcnow 를 호출 시점에 조회하도록(테스트 monkeypatch 반영)
+    """모듈 속성 utcnow 를 호출 시점에 조회해 반환한다.
+
+    default=utcnow 로 직접 넘기면 정의 시점 함수 객체가 고정돼 테스트 교체가 반영되지 않는다.
+    """
     return utcnow()
 
 
+# ─────────────────────────────────────────────
+# UTC 저장 datetime 타입
+# - bind: None 통과, naive → ValueError, aware → UTC 변환 후 tz 제거 저장 (test T1, T2)
+# - result: tz 없는 값에 UTC tzinfo 부착
+# - DB 별 timezone 지원 차이를 피하려고 저장은 tz 없는 UTC 로 통일 (NFR-15)
+# ─────────────────────────────────────────────
 class UTCDateTime(TypeDecorator):
     """aware datetime 만 받아 UTC(tz 없는 값)로 저장하고, 읽을 때 UTC tzinfo 를 붙인다."""
 
     impl = DateTime(timezone=True)
     cache_ok = True
 
+    # ─────────────────────────────────────────────
+    # 저장 값 변환
+    # - naive datetime 금지
+    # ─────────────────────────────────────────────
     def process_bind_param(self, value: datetime | None, dialect: Any) -> datetime | None:
+        """aware datetime 을 tz 없는 UTC 값으로 바꾼다. naive 면 ValueError."""
         if value is None:
             return None
         if value.tzinfo is None:
             raise ValueError("naive datetime 금지")
         return value.astimezone(timezone.utc).replace(tzinfo=None)
 
+    # ─────────────────────────────────────────────
+    # 조회 값 변환
+    # ─────────────────────────────────────────────
     def process_result_value(self, value: datetime | None, dialect: Any) -> datetime | None:
+        """tz 없는 값에 UTC tzinfo 를 붙여 반환한다."""
         if value is None:
             return None
         if value.tzinfo is None:
@@ -63,7 +102,14 @@ class UTCDateTime(TypeDecorator):
         return value
 
 
+# ─────────────────────────────────────────────
+# 채팅 로그 (chat_logs)
+# - 질문·답변·상태·지연·Memory 호출 수·토큰/비용 (FR-25)
+# - status ∈ CHAT_STATUSES, uncertain_reason ∈ UNCERTAIN_REASONS (FR-21)
+# - trace·검증·피드백은 cascade 삭제 (test U7)
+# ─────────────────────────────────────────────
 class ChatLog(Base):
+    """사용자 질문 1건의 처리 결과와 비용 기록."""
     __tablename__ = "chat_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -91,7 +137,13 @@ class ChatLog(Base):
         back_populates="chat_log", uselist=False, cascade="all, delete-orphan", passive_deletes=True)
 
 
+# ─────────────────────────────────────────────
+# 채팅 trace 단계 (chat_trace_steps)
+# - (chat_log_id, step_no) unique (test U5)
+# - kind ∈ TRACE_KINDS, payload 는 JSON (FR-23)
+# ─────────────────────────────────────────────
 class ChatTraceStep(Base):
+    """Executive 처리 단계 하나(엔티티 스냅·하위 질의·Memory 응답 등)."""
     __tablename__ = "chat_trace_steps"
     __table_args__ = (UniqueConstraint("chat_log_id", "step_no"),)
 
@@ -106,7 +158,14 @@ class ChatTraceStep(Base):
     chat_log: Mapped[ChatLog] = relationship(back_populates="trace_steps")
 
 
+# ─────────────────────────────────────────────
+# AI 검증·관리자 검수 (verifications)
+# - 채팅 로그당 1건 unique (test U1)
+# - ai_label ∈ VERIFICATION_LABELS(D19), status ∈ VERIFICATION_STATUSES (FR-27)
+# - 관리자 삭제 시 admin_user_id SET NULL — 검수 기록 보존 (test U8)
+# ─────────────────────────────────────────────
 class Verification(Base):
+    """채팅 답변의 AI 1차 검증 결과와 관리자 최종 라벨."""
     __tablename__ = "verifications"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -129,7 +188,13 @@ class Verification(Base):
     chat_log: Mapped[ChatLog] = relationship(back_populates="verification")
 
 
+# ─────────────────────────────────────────────
+# 사용자 피드백 (feedback)
+# - 채팅 로그당 1건 unique (test U2), rating ∈ FEEDBACK_RATINGS (FR-34)
+# - updated_at 은 수정 시 갱신 (test T4)
+# ─────────────────────────────────────────────
 class Feedback(Base):
+    """답변별 👍/👎 와 선택 코멘트."""
     __tablename__ = "feedback"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -144,7 +209,13 @@ class Feedback(Base):
     chat_log: Mapped[ChatLog] = relationship(back_populates="feedback")
 
 
+# ─────────────────────────────────────────────
+# 외부 API 사용 원장 (api_usage)
+# - 예약(reserved) → 확정(committed)/실패(failed) 상태로 비용 하드캡 계산 (NFR-07, A3)
+# - purpose ∈ USAGE_PURPOSES (D2 사용처 4종)
+# ─────────────────────────────────────────────
 class ApiUsage(Base):
+    """OpenAI 호출 1건의 예약·확정 비용 기록."""
     __tablename__ = "api_usage"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -160,7 +231,12 @@ class ApiUsage(Base):
     ref_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
+# ─────────────────────────────────────────────
+# 관리자 계정 (admin_users)
+# - username unique (test U3), 비밀번호는 해시만 저장 (NFR-18)
+# ─────────────────────────────────────────────
 class AdminUser(Base):
+    """관리자 로그인 계정."""
     __tablename__ = "admin_users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -173,7 +249,13 @@ class AdminUser(Base):
         back_populates="admin_user", cascade="all, delete-orphan", passive_deletes=True)
 
 
+# ─────────────────────────────────────────────
+# 관리자 세션 (admin_sessions)
+# - 토큰 원문이 아닌 해시만 저장, token_hash unique (test U4)
+# - 만료·폐기 시각으로 세션 유효성 판단 (A7)
+# ─────────────────────────────────────────────
 class AdminSession(Base):
+    """관리자 로그인 세션."""
     __tablename__ = "admin_sessions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

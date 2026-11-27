@@ -1,4 +1,9 @@
-"""사용처별 API 비용 집계 + `footmemo cost report`."""
+# -*- coding: utf-8 -*-
+"""사용처별 API 비용 집계 + `footmemo cost report` CLI(04 spec 5장, arch 9장 비용 하드캡 복구 절차).
+
+원칙: 앱 DB 가 없거나 미마이그레이션이면 DB 파일을 새로 만들지 않고 안내 메시지와 exit 1.
+캡 잔액은 기간 필터와 무관하게 전체 누적 기준. 관리자 통계(18)가 usage_summary 를 재사용할 수 있다.
+"""
 from __future__ import annotations
 
 import argparse
@@ -20,13 +25,23 @@ from footmemo.llm.cost import Pricing, load_pricing, usage_totals
 NOT_MIGRATED_MSG = "앱 DB 미마이그레이션: scripts/backup_app_db.sh 후 alembic upgrade head (사용자 승인 필요)"
 
 
+# ─────────────────────────────────────────────
+# 사용처별 빈 집계
+# ─────────────────────────────────────────────
 def _empty_bucket() -> dict:
+    """사용처 하나의 0 값 집계 dict 를 만든다."""
     return {"committed_calls": 0, "failed_calls": 0, "reserved_calls": 0, "input_tokens": 0,
             "output_tokens": 0, "cost_usd": 0.0, "reserved_usd": 0.0}
 
 
+# ─────────────────────────────────────────────
+# 사용처별 비용 요약
+# - by_purpose 는 USAGE_PURPOSES 4개 키 항상 포함 (test R2)
+# - since/until 은 사용처 표에만 적용, 캡·잔액은 전체 누적 (test R3)
+# ─────────────────────────────────────────────
 def usage_summary(session_factory: sessionmaker[Session], pricing: Pricing, *,
                   since: datetime | None = None, until: datetime | None = None) -> dict:
+    """기간 필터를 적용한 사용처별 집계와 전체 누적·잔액을 반환한다."""
     stmt = (select(ApiUsage.purpose, ApiUsage.status, func.count(),
                    func.coalesce(func.sum(ApiUsage.input_tokens), 0),
                    func.coalesce(func.sum(ApiUsage.output_tokens), 0),
@@ -67,7 +82,11 @@ def usage_summary(session_factory: sessionmaker[Session], pricing: Pricing, *,
     }
 
 
+# ─────────────────────────────────────────────
+# 요약 표 텍스트
+# ─────────────────────────────────────────────
 def format_summary(summary: dict) -> str:
+    """usage_summary 결과를 사람이 읽는 표로 만든다."""
     header = f"{'사용처':<10} {'완료':>5} {'실패':>5} {'예약':>5} {'입력토큰':>10} {'출력토큰':>10} {'비용USD':>10} {'예약USD':>10}"
     lines = []
     if summary.get("since") or summary.get("until"):
@@ -87,14 +106,24 @@ def format_summary(summary: dict) -> str:
     return "\n".join(lines)
 
 
+# ─────────────────────────────────────────────
+# --since/--until 날짜 파서
+# - YYYY-MM-DD → UTC 0시, 형식 오류는 argparse 오류
+# ─────────────────────────────────────────────
 def _utc_date(value: str) -> datetime:
+    """날짜 문자열을 UTC aware datetime 으로 파싱한다."""
     try:
         return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=timezone.utc)
     except ValueError:
         raise argparse.ArgumentTypeError(f"YYYY-MM-DD 형식이어야 합니다: {value!r}") from None
 
 
+# ─────────────────────────────────────────────
+# `cost report` 서브커맨드 등록
+# - 중첩 명령 구성 (02 spec 3.8)
+# ─────────────────────────────────────────────
 def register(subparsers) -> None:
+    """cost → report 서브커맨드를 등록한다."""
     cost = subparsers.add_parser("cost", help="OpenAI API 비용 확인")
     cost_sub = cost.add_subparsers(dest="cost_command", metavar="<cost-command>", required=True)
     report = cost_sub.add_parser("report", help="사용처별 비용·하드캡 잔액")
@@ -104,7 +133,13 @@ def register(subparsers) -> None:
     report.set_defaults(func=run_report)
 
 
+# ─────────────────────────────────────────────
+# `cost report` 실행
+# - sqlite 파일이 없으면 접속하지 않음 — 접속 시 빈 DB 파일이 생기므로 (test R4)
+# - no such table 만 미마이그레이션으로 처리, 그 외 DB 오류는 전파
+# ─────────────────────────────────────────────
 def run_report(args) -> int:
+    """비용 요약을 표 또는 JSON 으로 출력한다."""
     url = get_settings().app_db_url
     parsed = make_url(url)
     database = parsed.database

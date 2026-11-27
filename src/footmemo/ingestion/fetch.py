@@ -1,4 +1,11 @@
-"""Fjelstul World Cup Database 지정 커밋 취득·검증·SOURCE.json 기록(FR-01, NFR-03, NFR-06, P-2)."""
+# -*- coding: utf-8 -*-
+"""Fjelstul World Cup Database 지정 커밋 취득·검증·SOURCE.json 기록 — `footmemo fetch-data` CLI(FR-01, NFR-03, NFR-06, P-2).
+
+원칙: 브랜치·태그가 아닌 40자 커밋 SHA 만 받는다(재현성). 기존 체크아웃이 다른 상태면 --force 없이
+덮어쓰지 않고, --force 여도 삭제 대신 worldcup.prev-<ts> 로 보존한다. 새 취득은 tmp 디렉터리에서
+검증 후 rename — 실패 시 tmp 만 지우고 기존 체크아웃은 그대로. 라이선스 불일치(NFR-06)는 원문을 기록만 한다.
+git 은 GitRunner 로 주입(테스트는 로컬 git fixture, 네트워크 미사용).
+"""
 from __future__ import annotations
 
 import json
@@ -35,12 +42,23 @@ _COMMIT_RE = re.compile(r"[0-9a-f]{40}")
 _LICENSE_HEADER_RE = re.compile(r"^##\s+the license\s*$", re.IGNORECASE)
 
 
+# ─────────────────────────────────────────────
+# 취득 실패 예외
+# - exit_code=1 → cli.main 이 메시지만 출력
+# ─────────────────────────────────────────────
 class FetchError(Exception):
+    """원본 취득·검증 실패."""
     exit_code = 1
 
 
+# ─────────────────────────────────────────────
+# 취득 결과
+# - skipped: 같은 커밋이 이미 있어 체크아웃 생략 (SOURCE.json 보완 기록도 skipped=True)
+# - previous_dir: --force 로 보존된 이전 체크아웃
+# ─────────────────────────────────────────────
 @dataclass(frozen=True)
 class FetchResult:
+    """취득 결과 경로·커밋·생략 여부."""
     repo_dir: Path
     commit: str
     skipped: bool
@@ -51,7 +69,12 @@ class FetchResult:
 GitRunner = Callable[[Sequence[str], "Path | None"], str]
 
 
+# ─────────────────────────────────────────────
+# 기본 GitRunner (subprocess)
+# - timeout 600초, 비0 종료 → FetchError(stderr 마지막 줄)
+# ─────────────────────────────────────────────
 def run_git(args: Sequence[str], cwd: Path | None) -> str:
+    """git 명령을 실행하고 stdout(strip)을 반환한다."""
     try:
         result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=600)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -62,18 +85,34 @@ def run_git(args: Sequence[str], cwd: Path | None) -> str:
     return result.stdout.strip()
 
 
+# ─────────────────────────────────────────────
+# 현재 UTC 시각
+# - 테스트가 now 로 교체
+# ─────────────────────────────────────────────
 def _utc_now() -> datetime:
+    """aware UTC 현재 시각."""
     return datetime.now(timezone.utc)
 
 
+# ─────────────────────────────────────────────
+# 루트 기준 상대경로 표시
+# - 루트 밖이면 원래 경로
+# ─────────────────────────────────────────────
 def _rel(path: Path, root: Path) -> str:
+    """경로를 루트 기준 posix 상대경로로 바꾼다."""
     try:
         return Path(path).resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         return str(path)
 
 
+# ─────────────────────────────────────────────
+# 지정 커밋 얕은 체크아웃
+# - init → fetch --depth 1 <sha> → checkout --detach (P-2, 전체 히스토리 불필요)
+# - HEAD 가 기대 커밋과 다르면 FetchError
+# ─────────────────────────────────────────────
 def checkout_commit(repo_url: str, commit: str, dest: Path, git: GitRunner) -> None:
+    """dest 에 지정 커밋만 얕게 체크아웃한다."""
     git(["init", "-q", str(dest)], None)
     git(["remote", "add", "origin", repo_url], dest)
     git(["fetch", "-q", "--depth", "1", "origin", commit], dest)
@@ -83,7 +122,12 @@ def checkout_commit(repo_url: str, commit: str, dest: Path, git: GitRunner) -> N
         raise FetchError(f"체크아웃 커밋 불일치: 기대 {commit}, 실제 {head}")
 
 
+# ─────────────────────────────────────────────
+# 체크아웃 HEAD 조회
+# - .git 없거나 실패 → None
+# ─────────────────────────────────────────────
 def current_commit(repo_dir: Path, git: GitRunner) -> str | None:
+    """repo_dir 의 HEAD 커밋을 반환한다."""
     if not (Path(repo_dir) / ".git").exists():
         return None
     try:
@@ -92,19 +136,37 @@ def current_commit(repo_dir: Path, git: GitRunner) -> str | None:
         return None
 
 
+# ─────────────────────────────────────────────
+# 작업 트리 깨끗함 확인
+# - git 실패 → False (보수적으로 dirty 취급)
+# ─────────────────────────────────────────────
 def is_clean(repo_dir: Path, git: GitRunner) -> bool:
+    """status --porcelain 출력이 비었는지 확인한다."""
     try:
         return git(["status", "--porcelain"], repo_dir) == ""
     except FetchError:
         return False
 
 
+# ─────────────────────────────────────────────
+# 필수 CSV 존재 확인
+# - REQUIRED_CSV_FILES 는 06 schema_map 키 집합과 일치해야 함 (test F17)
+# ─────────────────────────────────────────────
 def check_required_csv(repo_dir: Path) -> list[str]:
+    """data-csv/ 에서 누락된 필수 CSV 파일명 목록을 반환한다."""
     csv_dir = Path(repo_dir) / CSV_SUBDIR
     return [name for name in REQUIRED_CSV_FILES if not (csv_dir / name).is_file()]
 
 
+# ─────────────────────────────────────────────
+# README 라이선스 절 추출
+# - '## The license' 대소문자 무시, 다음 '## ' 전까지 (test F13, F14)
+# ─────────────────────────────────────────────
 def read_license_section(readme: Path) -> str | None:
+    """README 의 라이선스 절 원문을 반환한다. 없으면 None.
+
+    라이선스 표기가 문서마다 달라(NFR-06) 해석하지 않고 원문을 그대로 기록한다.
+    """
     try:
         lines = Path(readme).read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
@@ -116,8 +178,13 @@ def read_license_section(readme: Path) -> str | None:
     return "\n".join(lines[start:end]).strip()
 
 
+# ─────────────────────────────────────────────
+# SOURCE.json 내용 구성
+# - 커밋·커밋일·취득일·CSV 해시·라이선스 원문 (FR-01, 05 spec 3.3 키 집합, test F2)
+# ─────────────────────────────────────────────
 def build_source_meta(repo_dir: Path, *, commit: str, repo_url: str, fetched_at: datetime,
                       root: Path, git: GitRunner) -> dict:
+    """체크아웃 디렉터리에서 SOURCE.json 에 기록할 메타를 만든다."""
     repo_dir = Path(repo_dir)
     csv_dir = repo_dir / CSV_SUBDIR
     license_section = read_license_section(repo_dir / "README.md")
@@ -140,16 +207,33 @@ def build_source_meta(repo_dir: Path, *, commit: str, repo_url: str, fetched_at:
     }
 
 
+# ─────────────────────────────────────────────
+# 기존 SOURCE.json 커밋 읽기
+# - 없음·손상 → None
+# ─────────────────────────────────────────────
 def _source_commit(source_json: Path) -> str | None:
+    """SOURCE.json 의 commit 값을 읽는다."""
     try:
         return json.loads(source_json.read_text(encoding="utf-8")).get("commit")
     except (FileNotFoundError, ValueError, AttributeError):
         return None
 
 
+# ─────────────────────────────────────────────
+# Fjelstul 원본 취득 본체
+# - 같은 커밋·clean 이면 건너뜀, SOURCE.json 만 보완 (test F4, F5)
+# - 다른 커밋·dirty 는 --force 없으면 거부, --force 면 prev-<ts> 로 보존 (test F6~F8)
+# - tmp 잔해가 있으면 자동 삭제하지 않고 사용자 확인 요구 (test F12)
+# - 성공 후 SOURCE.json 원자적 기록 + SOURCE.run_meta.json (NFR-03, test F16)
+# ─────────────────────────────────────────────
 def fetch_fjelstul(*, commit: str = DEFAULT_COMMIT, repo_url: str = FJELSTUL_REPO_URL,
                    paths: ProjectPaths | None = None, force: bool = False,
                    git: GitRunner = run_git, now: Callable[[], datetime] = _utc_now) -> FetchResult:
+    """지정 커밋을 data/raw/worldcup 에 취득하고 SOURCE.json 을 기록한다.
+
+    원본 데이터는 모든 산출물의 근거이므로 사용자 데이터를 지우는 동작(덮어쓰기·잔해 삭제)은
+    자동으로 하지 않는다.
+    """
     if not isinstance(commit, str) or not _COMMIT_RE.fullmatch(commit):
         raise FetchError(f"commit 은 40자 소문자 hex 여야 합니다(브랜치·태그 이름 불가): {commit!r}")
     paths = paths or get_paths()
@@ -203,7 +287,11 @@ def fetch_fjelstul(*, commit: str = DEFAULT_COMMIT, repo_url: str = FJELSTUL_REP
     return FetchResult(dest, commit, False, src_json, previous_dir)
 
 
+# ─────────────────────────────────────────────
+# `fetch-data` 서브커맨드 등록
+# ─────────────────────────────────────────────
 def register(subparsers) -> None:
+    """fetch-data 서브커맨드를 등록한다."""
     parser = subparsers.add_parser("fetch-data", help="Fjelstul World Cup Database 지정 커밋 취득")
     parser.add_argument("--commit", default=DEFAULT_COMMIT, help="40자 커밋 SHA (기본: 고정 커밋)")
     parser.add_argument("--force", action="store_true",
@@ -211,7 +299,12 @@ def register(subparsers) -> None:
     parser.set_defaults(func=run)
 
 
+# ─────────────────────────────────────────────
+# `fetch-data` 실행
+# - FetchError 는 cli.main 이 exit 1 로 처리
+# ─────────────────────────────────────────────
 def run(args) -> int:
+    """취득을 실행하고 결과 경로를 출력한다."""
     paths = get_paths()
     result = fetch_fjelstul(commit=args.commit, paths=paths, force=args.force)
     if result.skipped:
