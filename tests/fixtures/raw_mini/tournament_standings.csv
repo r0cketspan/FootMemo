@@ -1,0 +1,8 @@
+key_id,tournament_id,tournament_name,position,team_id,team_name,team_code
+1,WC-2018,2018 FIFA Men's World Cup,1,T-30,France,FRA
+2,WC-2018,2018 FIFA Men's World Cup,2,T-17,Croatia,HRV
+3,WC-2022,2022 FIFA Men's World Cup,1,T-03,Argentina,ARG
+4,WC-2022,2022 FIFA Men's World Cup,2,T-30,France,FRA
+5,WC-2022,2022 FIFA Men's World Cup,3,T-17,Croatia,HRV
+6,WC-1998,1998 FIFA Men's World Cup,1,T-30,France,FRA
+7,WC-1998,1998 FIFA Men's World Cup,2,T-11,Brazil,BRA

@@ -1,0 +1,10 @@
+key_id,goal_id,tournament_id,tournament_name,match_id,match_name,match_date,stage_name,group_name,team_id,team_name,team_code,home_team,away_team,player_id,family_name,given_name,shirt_number,player_team_id,player_team_name,player_team_code,minute_label,minute_regulation,minute_stoppage,match_period,own_goal,penalty
+1,G-1,WC-2018,2018 FIFA Men's World Cup,M-2018-64,France vs Croatia,2018-07-15,final,not applicable,T-30,France,FRA,0,0,P-C1,Mandžukić,Mario,0,T-17,Croatia,HRV,18',18,0,first half,1,0
+2,G-2,WC-2018,2018 FIFA Men's World Cup,M-2018-64,France vs Croatia,2018-07-15,final,not applicable,T-30,France,FRA,0,0,P-F1,Griezmann,Antoine,0,T-30,France,FRA,38',38,0,first half,0,1
+3,G-3,WC-2018,2018 FIFA Men's World Cup,M-2018-64,France vs Croatia,2018-07-15,final,not applicable,T-17,Croatia,HRV,0,0,P-C2,Perišić,Ivan,0,T-17,Croatia,HRV,28',28,0,first half,0,0
+4,G-4,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-03,Argentina,ARG,0,0,P-A1,Messi,Lionel,0,T-03,Argentina,ARG,23',23,0,first half,0,1
+5,G-5,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-30,France,FRA,0,0,P-F2,Mbappé,Kylian,0,T-30,France,FRA,80',80,0,second half,0,1
+6,G-6,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-30,France,FRA,0,0,P-F2,Mbappé,Kylian,0,T-30,France,FRA,81',81,0,second half,0,0
+7,G-7,WC-2022,2022 FIFA Men's World Cup,M-2022-50,Japan vs Croatia,2022-12-05,round of 16,not applicable,T-44,Japan,JPN,0,0,P-J1,Maeda,Daizen,0,T-44,Japan,JPN,43',43,0,first half,0,0
+8,G-8,WC-2022,2022 FIFA Men's World Cup,M-2022-50,Japan vs Croatia,2022-12-05,round of 16,not applicable,T-17,Croatia,HRV,0,0,P-C2,Perišić,Ivan,0,T-17,Croatia,HRV,55',55,0,second half,0,0
+9,G-9,WC-1998,1998 FIFA Men's World Cup,M-1998-64,Brazil vs France,1998-07-12,final,not applicable,T-30,France,FRA,0,0,P-F1,Griezmann,Antoine,0,T-30,France,FRA,27',27,0,first half,0,0

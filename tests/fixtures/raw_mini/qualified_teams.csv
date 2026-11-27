@@ -1,0 +1,10 @@
+key_id,tournament_id,tournament_name,team_id,team_name,team_code,count_matches,performance
+1,WC-2018,2018 FIFA Men's World Cup,T-30,France,FRA,7,final
+2,WC-2018,2018 FIFA Men's World Cup,T-17,Croatia,HRV,7,final
+3,WC-2022,2022 FIFA Men's World Cup,T-03,Argentina,ARG,7,final
+4,WC-2022,2022 FIFA Men's World Cup,T-30,France,FRA,7,final
+5,WC-2022,2022 FIFA Men's World Cup,T-17,Croatia,HRV,7,third-place match
+6,WC-2022,2022 FIFA Men's World Cup,T-44,Japan,JPN,7,round of 16
+7,WC-1998,1998 FIFA Men's World Cup,T-11,Brazil,BRA,7,final
+8,WC-1998,1998 FIFA Men's World Cup,T-30,France,FRA,7,final
+9,WC-2019,2019 FIFA Women's World Cup,T-30,France,FRA,7,group stage

@@ -1,0 +1,5 @@
+key_id,tournament_id,tournament_name,year,start_date,end_date,host_country,winner,host_won,count_teams,group_stage,second_group_stage,final_round,round_of_16,quarter_finals,semi_finals,third_place_match,final
+1,WC-1998,1998 FIFA Men's World Cup,1998,1998-06-10,1998-07-12,France,France,0,32,0,0,0,0,0,0,0,0
+2,WC-2018,2018 FIFA Men's World Cup,2018,2018-06-14,2018-07-15,Russia,France,0,32,0,0,0,0,0,0,0,0
+3,WC-2019,2019 FIFA Women's World Cup,2019,2019-06-07,2019-07-07,France,United States,0,24,0,0,0,0,0,0,0,0
+4,WC-2022,2022 FIFA Men's World Cup,2022,2022-11-20,2022-12-18,Qatar,Argentina,0,32,0,0,0,0,0,0,0,0

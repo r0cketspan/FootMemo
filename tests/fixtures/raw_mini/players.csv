@@ -1,0 +1,15 @@
+key_id,player_id,family_name,given_name,birth_date,female,goal_keeper,defender,midfielder,forward,count_tournaments,list_tournaments,player_wikipedia_link
+1,P-F1,Griezmann,Antoine,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+2,P-F2,Mbappé,Kylian,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+3,P-F3,Coman,Kingsley,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+4,P-C1,Mandžukić,Mario,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+5,P-C2,Perišić,Ivan,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+6,P-C3,Vlašić,Nikola,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+7,P-A1,Messi,Lionel,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+8,P-A2,Dybala,Paulo,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+9,P-A3,Pérez,Juan,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+10,P-J1,Maeda,Daizen,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+11,P-J2,Minamino,Takumi,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+12,P-J3,Pérez,Juan,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+13,P-J4,Hulk,not applicable,1990-01-01,0,0,0,0,0,0,not applicable,not applicable
+14,P-B9,Nazário,Ronaldo,1990-01-01,0,0,0,0,0,0,not applicable,not applicable

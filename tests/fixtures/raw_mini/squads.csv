@@ -1,0 +1,17 @@
+key_id,tournament_id,tournament_name,team_id,team_name,team_code,player_id,family_name,given_name,shirt_number,position_name,position_code
+1,WC-2018,2018 FIFA Men's World Cup,T-30,France,FRA,P-F1,Griezmann,Antoine,7,forward,FW
+2,WC-2018,2018 FIFA Men's World Cup,T-30,France,FRA,P-F2,Mbappé,Kylian,10,forward,FW
+3,WC-2018,2018 FIFA Men's World Cup,T-17,Croatia,HRV,P-C1,Mandžukić,Mario,17,forward,FW
+4,WC-2018,2018 FIFA Men's World Cup,T-17,Croatia,HRV,P-C2,Perišić,Ivan,4,forward,FW
+5,WC-2022,2022 FIFA Men's World Cup,T-03,Argentina,ARG,P-A1,Messi,Lionel,10,forward,FW
+6,WC-2022,2022 FIFA Men's World Cup,T-03,Argentina,ARG,P-A2,Dybala,Paulo,21,forward,FW
+7,WC-2022,2022 FIFA Men's World Cup,T-03,Argentina,ARG,P-A3,Pérez,Juan,22,forward,FW
+8,WC-2022,2022 FIFA Men's World Cup,T-30,France,FRA,P-F2,Mbappé,Kylian,10,forward,FW
+9,WC-2022,2022 FIFA Men's World Cup,T-30,France,FRA,P-F3,Coman,Kingsley,20,forward,FW
+10,WC-2022,2022 FIFA Men's World Cup,T-17,Croatia,HRV,P-C2,Perišić,Ivan,4,forward,FW
+11,WC-2022,2022 FIFA Men's World Cup,T-17,Croatia,HRV,P-C3,Vlašić,Nikola,13,forward,FW
+12,WC-2022,2022 FIFA Men's World Cup,T-44,Japan,JPN,P-J1,Maeda,Daizen,25,forward,FW
+13,WC-2022,2022 FIFA Men's World Cup,T-44,Japan,JPN,P-J2,Minamino,Takumi,10,forward,FW
+14,WC-2022,2022 FIFA Men's World Cup,T-44,Japan,JPN,P-J3,Pérez,Juan,3,forward,FW
+15,WC-2022,2022 FIFA Men's World Cup,T-44,Japan,JPN,P-J4,Hulk,not applicable,9,forward,FW
+16,WC-1998,1998 FIFA Men's World Cup,T-11,Brazil,BRA,P-B9,Nazário,Ronaldo,9,forward,FW

@@ -1,0 +1,7 @@
+key_id,penalty_kick_id,tournament_id,tournament_name,match_id,match_name,match_date,stage_name,group_name,team_id,team_name,team_code,home_team,away_team,player_id,family_name,given_name,shirt_number,converted
+1,PK-1,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-30,France,FRA,0,0,P-F2,Mbappé,Kylian,0,1
+2,PK-2,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-03,Argentina,ARG,0,0,P-A1,Messi,Lionel,0,1
+3,PK-3,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-30,France,FRA,0,0,P-F3,Coman,Kingsley,0,0
+4,PK-4,WC-2022,2022 FIFA Men's World Cup,M-2022-64,Argentina vs France,2022-12-18,final,not applicable,T-03,Argentina,ARG,0,0,P-A2,Dybala,Paulo,0,1
+5,PK-5,WC-2022,2022 FIFA Men's World Cup,M-2022-50,Japan vs Croatia,2022-12-05,round of 16,not applicable,T-44,Japan,JPN,0,0,P-J2,Minamino,Takumi,0,0
+6,PK-6,WC-2022,2022 FIFA Men's World Cup,M-2022-50,Japan vs Croatia,2022-12-05,round of 16,not applicable,T-17,Croatia,HRV,0,0,P-C3,Vlašić,Nikola,0,1

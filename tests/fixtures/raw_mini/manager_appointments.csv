@@ -1,0 +1,8 @@
+key_id,tournament_id,tournament_name,team_id,team_name,team_code,manager_id,family_name,given_name,country_name
+1,WC-2018,2018 FIFA Men's World Cup,T-30,France,FRA,M-02,Deschamps,Didier,France
+2,WC-2018,2018 FIFA Men's World Cup,T-17,Croatia,HRV,M-03,Dalić,Zlatko,Croatia
+3,WC-2022,2022 FIFA Men's World Cup,T-03,Argentina,ARG,M-01,Scaloni,Lionel,Argentina
+4,WC-2022,2022 FIFA Men's World Cup,T-30,France,FRA,M-02,Deschamps,Didier,France
+5,WC-2022,2022 FIFA Men's World Cup,T-17,Croatia,HRV,M-03,Dalić,Zlatko,Croatia
+6,WC-2022,2022 FIFA Men's World Cup,T-44,Japan,JPN,M-04,Moriyasu,Hajime,Japan
+7,WC-1998,1998 FIFA Men's World Cup,T-11,Brazil,BRA,M-09,Zagallo,Mário,Brazil

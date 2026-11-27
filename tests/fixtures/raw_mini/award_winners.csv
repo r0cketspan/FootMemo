@@ -1,0 +1,4 @@
+key_id,tournament_id,tournament_name,award_id,award_name,shared,player_id,family_name,given_name,team_id,team_name,team_code
+1,WC-2018,2018 FIFA Men's World Cup,A-1,Golden Ball,0,P-C2,Perišić,Ivan,T-17,Croatia,HRV
+2,WC-2022,2022 FIFA Men's World Cup,A-1,Golden Ball,0,P-A1,Messi,Lionel,T-03,Argentina,ARG
+3,WC-2022,2022 FIFA Men's World Cup,A-4,Golden Boot,0,P-F2,Mbappé,Kylian,T-30,France,FRA
