@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="FootMemo — World Cup Memory AI">
+  <defs>
+    <linearGradient id="pitch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d2e"/>
+      <stop offset="0.55" stop-color="#0f5a3f"/>
+      <stop offset="1" stop-color="#14324f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f6d365"/>
+      <stop offset="1" stop-color="#fda085"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7cf3c8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7cf3c8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="stripes" width="80" height="320" patternUnits="userSpaceOnUse">
+      <rect width="40" height="320" fill="#ffffff" fill-opacity="0.025"/>
+    </pattern>
+  </defs>
+
+  <!-- pitch background -->
+  <rect width="1280" height="320" rx="18" fill="url(#pitch)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#stripes)"/>
+
+  <!-- pitch markings -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="2">
+    <rect x="24" y="24" width="1232" height="272" rx="6"/>
+    <line x1="640" y1="24" x2="640" y2="296"/>
+    <circle cx="640" cy="160" r="62"/>
+    <rect x="24" y="92" width="96" height="136"/>
+    <rect x="1160" y="92" width="96" height="136"/>
+  </g>
+
+  <!-- memory network: ball + neural links (right side) -->
+  <circle cx="1040" cy="160" r="120" fill="url(#glow)"/>
+  <g stroke="#7cf3c8" stroke-opacity="0.55" stroke-width="2">
+    <line x1="1040" y1="160" x2="935" y2="80"/>
+    <line x1="1040" y1="160" x2="1150" y2="72"/>
+    <line x1="1040" y1="160" x2="1170" y2="215"/>
+    <line x1="1040" y1="160" x2="930" y2="240"/>
+    <line x1="935" y1="80" x2="1150" y2="72"/>
+    <line x1="1170" y1="215" x2="930" y2="240"/>
+    <line x1="1150" y1="72" x2="1170" y2="215"/>
+  </g>
+  <g fill="#7cf3c8">
+    <circle cx="935" cy="80" r="7"/>
+    <circle cx="1150" cy="72" r="7"/>
+    <circle cx="1170" cy="215" r="7"/>
+    <circle cx="930" cy="240" r="7"/>
+  </g>
+  <!-- football -->
+  <g transform="translate(1040 160)">
+    <circle r="46" fill="#ffffff" stroke="#0b3d2e" stroke-width="3"/>
+    <polygon points="0,-17 16,-5 10,14 -10,14 -16,-5" fill="#0b3d2e"/>
+    <g stroke="#0b3d2e" stroke-width="3">
+      <line x1="0" y1="-17" x2="0" y2="-44"/>
+      <line x1="16" y1="-5" x2="42" y2="-14"/>
+      <line x1="10" y1="14" x2="26" y2="37"/>
+      <line x1="-10" y1="14" x2="-26" y2="37"/>
+      <line x1="-16" y1="-5" x2="-42" y2="-14"/>
+    </g>
+  </g>
+
+  <!-- trophy-ish accent -->
+  <g transform="translate(92 118)" fill="url(#gold)">
+    <path d="M0 0 h44 v10 a22 22 0 0 1 -14 30 v12 h10 v8 h-36 v-8 h10 v-12 a22 22 0 0 1 -14 -30 z"/>
+  </g>
+
+  <!-- title -->
+  <text x="160" y="150" font-family="'Segoe UI','Pretendard','Noto Sans KR','Helvetica Neue',Arial,sans-serif"
+        font-size="76" font-weight="800" fill="#ffffff" letter-spacing="1">Foot<tspan fill="url(#gold)">Memo</tspan></text>
+  <text x="164" y="196" font-family="'Segoe UI','Pretendard','Noto Sans KR','Helvetica Neue',Arial,sans-serif"
+        font-size="26" font-weight="600" fill="#d8f5ea">World Cup Memory AI · MeMo (Memory as a Model)</text>
+  <text x="164" y="232" font-family="'Segoe UI','Pretendard','Noto Sans KR','Helvetica Neue',Arial,sans-serif"
+        font-size="20" fill="#a9d9c6">월드컵 지식을 파라미터에 기억한 Qwen2.5-1.5B 메모리 모델 + GPT Executive</text>
+
+  <!-- chips -->
+  <g font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="600">
+    <rect x="164" y="252" width="150" height="30" rx="15" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="239" y="272" text-anchor="middle" fill="#ffffff">2002 – 2022</text>
+    <rect x="324" y="252" width="150" height="30" rx="15" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="399" y="272" text-anchor="middle" fill="#ffffff">QLoRA · 4bit</text>
+    <rect x="484" y="252" width="190" height="30" rx="15" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="579" y="272" text-anchor="middle" fill="#ffffff">Reflection QA</text>
+  </g>
+</svg>

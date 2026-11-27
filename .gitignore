@@ -1,0 +1,17 @@
+*:Zone.Identifier
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+data/
+models/
+run/
+experiments/
+reports/
+web/node_modules/
+web/.next/
+.claude/settings.local.json
