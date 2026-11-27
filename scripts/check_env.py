@@ -1,7 +1,10 @@
-"""개발 환경 점검 스크립트 (01-env-setup, U-2/U-5/U-8).
+# -*- coding: utf-8 -*-
+"""개발 환경 점검 스크립트 (01-env-setup, U-2/U-5/U-8) — 사용자가 venv 구성 직후 직접 실행한다.
 
-표준 라이브러리만 사용한다. GPU 관련 항목은 자식 프로세스(sys.executable -c)에서 실행한다.
-실행: .venv/bin/python scripts/check_env.py  (하나라도 실패하면 종료코드 1)
+원칙: 표준 라이브러리만 사용한다(설치 실패 상태에서도 돌아야 하므로). GPU 관련 항목은 자식 프로세스
+(sys.executable -c)에서 임시 cwd 로 실행해 점검 프로세스가 CUDA 를 잡거나 저장소에 캐시를 남기지 않는다.
+한 항목의 예외가 나머지 점검을 막지 않는다. 하나라도 실패하면 종료코드 1.
+실행: .venv/bin/python scripts/check_env.py
 """
 from __future__ import annotations
 
@@ -20,17 +23,30 @@ GPU_TIMEOUT_S = 300
 UNSLOTH_TIMEOUT_S = 600
 
 
+# ─────────────────────────────────────────────
+# 점검 항목 결과
+# - detail: 측정값 또는 실패 사유, hint: 실패 시 조치
+# ─────────────────────────────────────────────
 @dataclass
 class CheckResult:
+    """점검 항목 하나의 통과 여부와 설명."""
     name: str
     ok: bool
     detail: str          # 측정값(장치명, 버전 등) 또는 실패 사유
     hint: str = ""       # 실패 시 조치
 
 
+# ─────────────────────────────────────────────
+# 자식 파이썬 프로세스로 코드 실행
+# - 임시 cwd — import unsloth 가 만드는 unsloth_compiled_cache/ 가 저장소에 남지 않게
+# - timeout 초과 → (False, 'timeout Ns')
+# ─────────────────────────────────────────────
 def run_python_snippet(code: str, timeout_s: int) -> tuple[bool, str]:
-    """sys.executable -c code 실행. returncode==0 이면 (True, stdout 마지막 줄), 아니면 (False, stderr 마지막 20줄).
-    timeout 초과 시 (False, f"timeout {timeout_s}s")."""
+    """sys.executable -c code 를 실행해 (성공 여부, 출력 요약)을 반환한다.
+
+    returncode==0 이면 (True, stdout 마지막 줄), 아니면 (False, stderr 마지막 20줄).
+    timeout 초과 시 (False, f"timeout {timeout_s}s").
+    """
     # 임시 cwd: import unsloth 가 cwd 에 만드는 unsloth_compiled_cache/ 가 저장소에 남지 않도록
     with tempfile.TemporaryDirectory() as cwd:
         try:
@@ -46,7 +62,12 @@ def run_python_snippet(code: str, timeout_s: int) -> tuple[bool, str]:
     return False, "\n".join(proc.stderr.strip().splitlines()[-20:])
 
 
+# ─────────────────────────────────────────────
+# Python 버전·venv 확인
+# - 3.12 + 저장소 .venv 여야 통과 (NFR-16, D13)
+# ─────────────────────────────────────────────
 def check_python() -> CheckResult:
+    """Python 3.12 이고 저장소 .venv 에서 실행 중인지 확인한다."""
     ver = ".".join(map(str, sys.version_info[:3]))
     venv = REPO / ".venv"
     in_venv = Path(sys.prefix).resolve() == venv.resolve()
@@ -55,7 +76,12 @@ def check_python() -> CheckResult:
                        "" if ok else ".venv/bin/python 으로 실행(scripts/setup_venv.sh 참고)")
 
 
+# ─────────────────────────────────────────────
+# 표준 라이브러리 모듈 확인
+# - sqlite3/lzma/bz2 — 기존 3.11.9 누락 사례(A13)
+# ─────────────────────────────────────────────
 def check_stdlib() -> CheckResult:
+    """빌드에 따라 빠질 수 있는 표준 모듈을 import 해 본다."""
     try:
         import bz2  # noqa: F401
         import lzma  # noqa: F401
@@ -65,7 +91,12 @@ def check_stdlib() -> CheckResult:
     return CheckResult("stdlib", True, f"sqlite {sqlite3.sqlite_version}")
 
 
+# ─────────────────────────────────────────────
+# requirements.txt 고정 버전 일치
+# - '==' 고정과 설치 버전 비교 (NFR-03)
+# ─────────────────────────────────────────────
 def check_pins() -> CheckResult:
+    """requirements.txt 의 모든 고정 버전이 설치 버전과 같은지 확인한다."""
     mismatches = []
     count = 0
     for line in (REPO / "requirements.txt").read_text(encoding="utf-8").splitlines():
@@ -140,30 +171,59 @@ print("ok", triton.__version__)
 """
 
 
+# ─────────────────────────────────────────────
+# 스니펫 점검 공통
+# ─────────────────────────────────────────────
 def _snippet_check(name: str, code: str, timeout_s: int, hint: str) -> CheckResult:
+    """스니펫을 실행해 CheckResult 로 감싼다."""
     ok, out = run_python_snippet(code, timeout_s)
     return CheckResult(name, ok, out, "" if ok else hint)
 
 
+# ─────────────────────────────────────────────
+# torch CUDA·GPU 확인
+# - capability (8, 9) = RTX 4060 (NFR-01)
+# ─────────────────────────────────────────────
 def check_torch_cuda() -> CheckResult:
+    """torch 가 CUDA GPU 를 인식하는지 확인한다."""
     return _snippet_check("torch_cuda", TORCH_CUDA_CODE, GPU_TIMEOUT_S,
                           "드라이버/torch wheel 확인. 실패 시 requirements.txt 주석의 cu126 대안(사용자 승인 후)")
 
 
+# ─────────────────────────────────────────────
+# bf16 지원 확인
+# ─────────────────────────────────────────────
 def check_bf16() -> CheckResult:
+    """GPU bf16 지원 여부를 확인한다."""
     return _snippet_check("bf16", BF16_CODE, GPU_TIMEOUT_S, "GPU bf16 지원 확인")
 
 
+# ─────────────────────────────────────────────
+# bitsandbytes 4bit 연산 확인
+# - QLoRA 4bit 전제 (FR-15)
+# ─────────────────────────────────────────────
 def check_bnb_4bit() -> CheckResult:
+    """bitsandbytes 4bit 레이어가 GPU 에서 동작하는지 확인한다."""
     return _snippet_check("bnb_4bit", BNB_4BIT_CODE, GPU_TIMEOUT_S, "bitsandbytes CUDA 바이너리 확인")
 
 
+# ─────────────────────────────────────────────
+# unsloth import 확인
+# - import 시간이 길어 timeout 별도(600초)
+# ─────────────────────────────────────────────
 def check_unsloth() -> CheckResult:
+    """unsloth 가 import 되는지 확인한다."""
     return _snippet_check("unsloth", UNSLOTH_CODE, UNSLOTH_TIMEOUT_S, "unsloth/unsloth_zoo/xformers 버전 호환 확인")
 
 
+# ─────────────────────────────────────────────
+# triton JIT 컴파일 확인
+# - @triton.jit 은 소스 파일이 필요 → 임시 .py 를 runpy 로 실행
+# - gcc·python3.12-dev 필요 (U-8)
+# ─────────────────────────────────────────────
 def check_triton_jit() -> CheckResult:
     # @triton.jit 은 소스 파일이 필요해 -c 로는 실행 불가 → 임시 .py 파일을 자식 프로세스에서 runpy 로 실행
+    """간단한 triton 커널을 컴파일·실행해 본다."""
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "triton_add.py"
         path.write_text(TRITON_JIT_CODE, encoding="utf-8")
@@ -171,7 +231,12 @@ def check_triton_jit() -> CheckResult:
                               "gcc(build-essential)와 python3.12-dev 설치 확인(U-8)")
 
 
+# ─────────────────────────────────────────────
+# Node.js 버전 확인
+# - nvm 경로의 node/npm, 메이저 버전 == .nvmrc (U-5)
+# ─────────────────────────────────────────────
 def check_node() -> CheckResult:
+    """nvm 으로 설치된 node 가 .nvmrc 버전인지 확인한다."""
     nvm_root = str(Path.home() / ".nvm") + os.sep
     node, npm = shutil.which("node"), shutil.which("npm")
     hint = "새 셸에서 nvm use 24"
@@ -189,7 +254,11 @@ def check_node() -> CheckResult:
     return CheckResult("node", True, f"node {ver}, {node}")
 
 
+# ─────────────────────────────────────────────
+# git 설치 확인
+# ─────────────────────────────────────────────
 def check_git() -> CheckResult:
+    """git --version 이 동작하는지 확인한다."""
     try:
         proc = subprocess.run(["git", "--version"], capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -205,7 +274,12 @@ CHECKS = [
 ]
 
 
+# ─────────────────────────────────────────────
+# 전체 점검 실행
+# - 항목별 PASS/FAIL 출력, 예외도 FAIL 로 기록하고 계속
+# ─────────────────────────────────────────────
 def main() -> int:
+    """모든 점검을 실행하고 요약을 출력한다. 전부 통과면 0, 아니면 1."""
     results = []
     for check in CHECKS:
         try:

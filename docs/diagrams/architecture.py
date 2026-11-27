@@ -1,6 +1,8 @@
-"""FootMemo 메인 아키텍처 그림 생성 → docs/assets/architecture.png
+# -*- coding: utf-8 -*-
+"""FootMemo 메인 아키텍처 그림 생성 → docs/assets/architecture.png — README 그림 갱신 시 사용자가 수동 실행(D21).
 
 근거: docs/harness/architecture.md 3장(데이터 흐름), 4장(프로세스·GPU), 5장(외부 의존), 11장(README 계획).
+원칙: 로고 파일이 없으면 빈 기본 노드로 대체해 그림 생성은 실패하지 않는다.
 사용: python docs/diagrams/architecture.py   (필요: graphviz, diagrams; 로고는 fetch_icons.py 먼저 실행)
 """
 from __future__ import annotations
@@ -20,6 +22,10 @@ ICONS = ROOT / "assets" / "icons"
 OUT = ROOT / "assets" / "architecture"  # diagrams가 .png를 붙인다
 
 
+# ─────────────────────────────────────────────
+# 커스텀 로고 노드
+# - 후보 이름 순서대로 첫 번째 존재 파일 사용, 없으면 Blank
+# ─────────────────────────────────────────────
 def logo(label: str, *names: str):
     """커스텀 로고 노드. 앞에서부터 있는 로고 파일을 쓰고, 하나도 없으면 빈 기본 노드로 대체."""
     for name in names:
