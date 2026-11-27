@@ -89,6 +89,45 @@ Format: `[Type] : <emoji> <summary in Korean>` (single-line title). If needed, a
   e.g. `[Refactor] : 🔧 VG 테스트 코드를 운영 VG 소스에 정합`
 - Trailer: end the body with `Signed-off-by: 최재영 <choi.debugs.y@gmail.com>` (do not add a Claude Co-Authored-By line).
 
+## 7. Code Comments (Python)
+
+All Python files (`src/`, `scripts/`, `tests/`, `docs/diagrams/`) follow this style. Write comments in Korean.
+
+**File header** — every `.py` file starts with a coding line and a module docstring that states the module's role, who uses it, its core principle (failure handling, what it must never do), and notable dependency constraints:
+
+```python
+# -*- coding: utf-8 -*-
+"""
+post_server HTTP 클라이언트 — STT 워커(post_processing.py)가 쓴다.
+
+원칙: **절대 예외를 위로 던지지 않는다.** 타임아웃·연결실패·비200·스키마불일치는 전부 None.
+호출부는 None 이면 chain.run_text_chain() 로컬 폴백.
+requests 만 의존 (app.* 모델 모듈 import 없음 → 워커 기동 비용 0).
+"""
+
+import logging
+```
+
+**Function / class block** — above every function and class (including private helpers and test functions), put a ruled comment block: a title line (what it does), then `- ` bullets for constraints, reasons, and decision references (e.g. `D22`, `FR-27`, `NFR-02`). Then a docstring: first line is a one-line summary; after a blank line, explain *why* (non-obvious reasons, rejected alternatives).
+
+```python
+# ─────────────────────────────────────────────
+# 화자 임베딩 인코더 로딩 (spkrec-ecapa-voxceleb)
+# - 워커별 GPU에 1회 로드 (발화마다 로드 금지)
+# - overrides 미사용 (Phase 0 D1: 로컬 label_encoder.txt 부재)
+# ─────────────────────────────────────────────
+def load_speaker_encoder(device: str):
+    """spkrec-ecapa-voxceleb 로딩 (워커별 GPU). whisper.py lang-id 로딩과 동일 패턴.
+
+    overrides 는 넣지 않는다 — 로컬 dir 에 pretrained_path 가 가리킬 label_encoder.txt
+    이름 파일이 없어 오버라이드 시 로드 실패(Phase 0 D1).
+    """
+```
+
+- The ruled line is `# ` followed by 45 `─` (U+2500) characters.
+- Comments explain intent and constraints, not a line-by-line restatement of code.
+- Adding or fixing comments must not change behavior; tests must pass unchanged.
+
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
