@@ -134,3 +134,6 @@ flowchart LR
 | P-5b | 기본 브랜치 `main` |
 | P-5c | G5 병합 승인은 **트랙 단위 묶음**으로 받는다 (예: "01~04 병합 승인") |
 | P-6 | nvm 설치(`~/.bashrc` 수정 포함)는 01-env-setup에서 에이전트가 실행 |
+
+### 병합 방식 변경 (2026-11-28, 사용자 지시)
+P-5c(트랙 단위 묶음 승인)를 대체: **작업 하나가 끝날 때마다** 테스트 통과 확인 → `main`에 병합(fast-forward) → `git push origin main` → `main`에서 다음 작업 브랜치(`task/<작업id>`) 생성. 원격: github.com/r0cketspan/FootMemo (public).
