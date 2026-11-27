@@ -71,7 +71,7 @@ flowchart LR
   <img src="docs/assets/architecture.png" alt="FootMemo architecture" width="100%">
 </p>
 
-> 그림은 `docs/diagrams/architecture.py`(Python [`diagrams`](https://diagrams.mingrammer.com/))로 생성합니다. 재생성 방법은 [7. 시작하기](#7-시작하기) 참고.
+> 그림은 `docs/diagrams/arch.py`가 좌표를 직접 배치한 SVG(`docs/assets/architecture.svg`)로 그리고, `render_png.py`가 헤드리스 Chrome으로 PNG를 만듭니다. 재생성 방법은 [7. 시작하기](#7-시작하기) 참고.
 
 ### 2.1 프로세스 구성
 
@@ -223,8 +223,8 @@ FootMemo/
 ├── reports/            # 데이터셋 통계 · 평가 리포트
 └── docs/
     ├── harness/        # 요구사항 · 기술스택 · 아키텍처 설계 문서
-    ├── assets/         # banner.svg · architecture.png · icons/
-    └── diagrams/       # architecture.py · fetch_icons.py
+    ├── assets/         # banner.svg · architecture.svg · architecture.png
+    └── diagrams/       # arch.py · icons.json · render_png.py
 ```
 
 ---
@@ -257,9 +257,9 @@ scripts/run_memory.sh & scripts/run_api.sh & scripts/run_web.sh
 
 **아키텍처 그림 재생성**
 ```bash
-pip install diagrams cairosvg
-python docs/diagrams/fetch_icons.py      # 로고 → docs/assets/icons/
-python docs/diagrams/architecture.py     # → docs/assets/architecture.png
+python docs/diagrams/arch.py docs/assets/architecture.svg            # 표준 라이브러리만 사용
+python docs/diagrams/render_png.py docs/assets/architecture.svg docs/assets/architecture.png
+# PNG 변환은 Chrome/Edge 헤드리스 필요 (WSL에서는 Windows Chrome과 Windows 글꼴 Noto Sans KR 사용)
 ```
 
 ---
