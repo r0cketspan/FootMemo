@@ -31,13 +31,15 @@ class CheckResult:
 def run_python_snippet(code: str, timeout_s: int) -> tuple[bool, str]:
     """sys.executable -c code 실행. returncode==0 이면 (True, stdout 마지막 줄), 아니면 (False, stderr 마지막 20줄).
     timeout 초과 시 (False, f"timeout {timeout_s}s")."""
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-c", code],
-            capture_output=True, text=True, timeout=timeout_s, cwd=REPO,
-        )
-    except subprocess.TimeoutExpired:
-        return False, f"timeout {timeout_s}s"
+    # 임시 cwd: import unsloth 가 cwd 에 만드는 unsloth_compiled_cache/ 가 저장소에 남지 않도록
+    with tempfile.TemporaryDirectory() as cwd:
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-c", code],
+                capture_output=True, text=True, timeout=timeout_s, cwd=cwd,
+            )
+        except subprocess.TimeoutExpired:
+            return False, f"timeout {timeout_s}s"
     if proc.returncode == 0:
         lines = proc.stdout.strip().splitlines()
         return True, lines[-1] if lines else ""
