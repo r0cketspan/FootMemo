@@ -9,7 +9,9 @@ from collections.abc import Sequence
 
 EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_GPU_BUSY, EXIT_COST_CAP = 0, 1, 2, 3, 4
 
-COMMAND_MODULES: tuple[str, ...] = ()
+COMMAND_MODULES: tuple[str, ...] = (
+    "footmemo.llm.usage_report",
+)
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -1,0 +1,7 @@
+# 단가 출처: 제3자 가격표 기준, OpenAI 공식 가격 미확인(U-1). 변경은 사용자 결정.
+hard_cap_usd: 20.0            # D2 누적 하드캡. 상향은 사용자 결정
+default_model: gpt-4o-mini
+models:
+  gpt-4o-mini:
+    input_per_1m_usd: 0.15
+    output_per_1m_usd: 0.60
