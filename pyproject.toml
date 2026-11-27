@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "footmemo"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = []          # 버전은 requirements.txt에서 == 고정(arch 8장)
+
+[project.scripts]
+footmemo = "footmemo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not gpu and not network'"
+markers = [
+  "gpu: 로컬 GPU 필요(기본 제외, -m gpu 로 실행)",
+  "network: 네트워크 필요(기본 제외, -m network 로 실행)",
+]
