@@ -38,8 +38,8 @@ def test_c1_defaults(isolated_root):
     s = load_settings(environ={}, env_file=None)
     assert s.api_host == "127.0.0.1"
     assert s.api_port == 8000
-    assert s.memory_port == 8001
-    assert s.memory_url == "http://127.0.0.1:8001"
+    assert s.memory_port == 8011
+    assert s.memory_url == "http://127.0.0.1:8011"
     assert s.web_port == 3000
     assert s.tensorboard_port == 6006
     assert s.app_db_url == f"sqlite:///{isolated_root}/data/app/app.db"

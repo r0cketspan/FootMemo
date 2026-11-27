@@ -48,7 +48,7 @@ Python 패키지 `footmemo`(src 레이아웃, `pip install -e .`)로 묶는다. 
 | `wiki` | Markdown 지식 문서 + 메타데이터 생성 | FR-05~07 | — | — |
 | `synthesis` | 테스트 질문 선정의·격리, SQL QA 생성, Generator(gpt-4o-mini) 다양화·관계형 QA, SQL 자동 검증, 중복 제거, 그룹 분할, 학습 JSONL | FR-08~14, NFR-11 | — | ① qa_gen |
 | `training` | Unsloth QLoRA SFT, metrics JSONL/CSV + TensorBoard 기록 | FR-15~17 | 소유 | — |
-| `memory` | 모델 로드(베이스 4bit + 선택적 LoRA 어댑터)·생성 함수, Memory FastAPI 앱(8001) | FR-19 | 소유 | — |
+| `memory` | 모델 로드(베이스 4bit + 선택적 LoRA 어댑터)·생성 함수, Memory FastAPI 앱(8011) | FR-19 | 소유 | — |
 | `llm` | **OpenAI 공통 래퍼**: 비용 하드캡 예약/확정, usage 기록, timeout/재시도 | NFR-07, D2 | — | 전부 경유 |
 | `entities` | 엔티티 이름 목록 로드 + rapidfuzz 스냅 | [신규 D22] | — | — |
 | `executive` | 엔티티 식별(JSON) → 스냅 → 하위 질의·Memory 호출 루프(≤3회, 60초) → 한국어 답변 종합. Memory는 인터페이스(`MemoryClient`)로 주입: HTTP 클라이언트(웹) / in-process(평가) | FR-20, FR-21, D15 | — | ④ executive |
@@ -103,7 +103,7 @@ sequenceDiagram
   participant N as Next.js :3000
   participant A as Main API :8000
   participant L as llm 래퍼(OpenAI)
-  participant M as Memory :8001
+  participant M as Memory :8011
   participant D as app.db
   B->>N: POST /api/v1/chat {question}
   N->>A: rewrites 프록시
@@ -149,7 +149,7 @@ flowchart LR
 |---|---|---|---|---|
 | Next.js | `scripts/run_web.sh` (`next dev`/`next start`) | 3000 | 127.0.0.1 | — |
 | 메인 API | `scripts/run_api.sh` (uvicorn `footmemo.api.main:app`) | 8000 | 127.0.0.1 | 사용 안 함 |
-| Memory 서버 | `scripts/run_memory.sh` (uvicorn `footmemo.memory.server:app`) | 8001 | 127.0.0.1 | **소유** |
+| Memory 서버 | `scripts/run_memory.sh` (uvicorn `footmemo.memory.server:app`) | 8011 | 127.0.0.1 | **소유** |
 | TensorBoard | `scripts/run_tensorboard.sh` (`--logdir experiments`) | 6006 | 127.0.0.1 | — |
 | 학습 CLI | `footmemo train` | — | — | **소유** |
 | 평가 CLI | `footmemo eval` | — | — | **소유**(Qwen 계열, in-process 로드) |
@@ -216,7 +216,7 @@ SQLite 전용 문법 미사용, JSON은 SQLAlchemy `JSON` 타입(MariaDB 호환)
 | GET | `/api/v1/admin/experiments` / `/{run_id}` | 평가 리포트 목록/상세 | FR-28, FR-36 |
 | GET | `/api/v1/admin/training/runs` / `/{run_id}/metrics?since_step` | 학습 런 목록 / metrics 증분 | FR-29 |
 
-### 7.3 Memory (8001, 127.0.0.1 전용, 메인 API만 호출)
+### 7.3 Memory (8011, 127.0.0.1 전용, 메인 API만 호출)
 | 메서드 | 경로 | 요청 → 응답 | FR |
 |---|---|---|---|
 | POST | `/api/v1/memory/query` | `{question}` → `{answer, model_version}` | FR-19 |
@@ -305,7 +305,7 @@ WMP 대비 변경: `api/`를 `src/footmemo/api/`로 이동(패키지 import 일�
 
 | # | 결정 | 근거 |
 |---|---|---|
-| A1 | Memory를 별도 프로세스(8001)로 분리, 메인 API는 GPU·torch 미사용 | NFR-02, FR-29(학습 중 관리자 조회), FR-21/NFR-10 |
+| A1 | Memory를 별도 프로세스(8011)로 분리, 메인 API는 GPU·torch 미사용 | NFR-02, FR-29(학습 중 관리자 조회), FR-21/NFR-10 |
 | A2 | GPU 단일 소유를 flock 락으로 강제 | NFR-02, NFR-01(8GB) |
 | A3 | OpenAI 호출은 `llm` 래퍼 단일 경로 + DB 원장 예약/확정 | D2, NFR-07, FR-09, FR-25 |
 | A4 | 고유명사는 영문 canonical(학습 QA·하위 질의), 엔티티 식별은 Executive 1회 호출 안에서 JSON, rapidfuzz 스냅, 미매칭은 통과+기록 | [신규 D22], D12, FR-20 |

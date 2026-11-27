@@ -27,7 +27,7 @@ README에 쓰는 모든 명령·경로·env 이름은 작성 시점에 실제 �
 | CLI | `footmemo --help` 및 각 서브커맨드 `--help` 출력(fetch-data, build-canonical, build-docs, define-tests, gen-qa, split, train, eval, verify, admin create/set-password, cost report) |
 | 스크립트 | `scripts/run_memory.sh`, `run_api.sh`, `run_web.sh`(dev/start), `run_tensorboard.sh`, `smoke_pipeline.sh`의 인자·env(`MEMORY_ADAPTER_PATH`, 포트 env) |
 | 규모 전환 | `configs/qa_generation.yaml`의 scale 키(23에서 사용한 방식) |
-| 포트·URL | 3000 / 8000 / 8001 / 6006, 127.0.0.1 |
+| 포트·URL | 3000 / 8000 / 8011 / 6006, 127.0.0.1 |
 
 ## 3. 새 '시작하기' 절 구성 (하위 제목·순서 고정)
 ```text

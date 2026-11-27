@@ -79,7 +79,7 @@ flowchart LR
 |---|---|---|---|
 | Next.js | 3000 | 사용자 채팅 · 관리자 UI | — |
 | Main API (FastAPI) | 8000 | 채팅 · 관리자 API, Executive, AI 검증, 비용 하드캡 | 사용 안 함 |
-| Memory API (FastAPI) | 8001 | Qwen + QLoRA 어댑터 로드, 하위 질의 응답 | **소유** |
+| Memory API (FastAPI) | 8011 | Qwen + QLoRA 어댑터 로드, 하위 질의 응답 | **소유** |
 | TensorBoard | 6006 | 학습 로그 상세 | — |
 | CLI `footmemo` | — | 데이터 · QA 생성 · 학습 · 평가 · 관리자 계정 | 학습/평가 시 **소유** |
 
@@ -116,7 +116,7 @@ sequenceDiagram
   participant N as ▲ Next.js :3000
   participant A as ⚡ Main API :8000
   participant L as 🤖 OpenAI (llm 래퍼)
-  participant M as 💾 Memory :8001
+  participant M as 💾 Memory :8011
   participant D as 🗄️ app.db
   B->>N: 질문
   N->>A: /api 프록시

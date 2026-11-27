@@ -69,7 +69,7 @@ def load_prompt(kind: str, version: str) -> str: ...  # get_paths().prompts / ki
 | `FOOTMEMO_API_HOST` | api_host | `127.0.0.1` | |
 | `FOOTMEMO_API_PORT` | api_port | `8000` | 정수 1~65535, 아니면 ConfigError |
 | `FOOTMEMO_MEMORY_HOST` | memory_host | `127.0.0.1` | |
-| `FOOTMEMO_MEMORY_PORT` | memory_port | `8001` | 포트 검증 |
+| `FOOTMEMO_MEMORY_PORT` | memory_port | `8011` | 포트 검증 |
 | `FOOTMEMO_MEMORY_URL` | memory_url | `http://{memory_host}:{memory_port}` | `http://` 또는 `https://` 시작, 끝 `/` 제거 |
 | `FOOTMEMO_WEB_PORT` | web_port | `3000` | 포트 검증 |
 | `FOOTMEMO_TENSORBOARD_PORT` | tensorboard_port | `6006` | 포트 검증 |

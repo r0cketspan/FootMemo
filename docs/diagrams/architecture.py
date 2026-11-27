@@ -56,7 +56,7 @@ with Diagram("FootMemo — World Cup Memory AI (MeMo)", filename=str(OUT), show=
             appdb = logo("app.db\n(SQLAlchemy)", "sqlite")
 
         with Cluster("GPU owner (run/gpu.lock · one at a time)", graph_attr={**cluster_style, "bgcolor": "#F1FAE5"}):
-            memory = Fastapi("Memory API :8001")
+            memory = Fastapi("Memory API :8011")
             qwen = logo("Qwen2.5-1.5B\n+ QLoRA adapter", "qwen", "pytorch")
             trainer = logo("Training CLI\nUnsloth QLoRA", "unsloth", "pytorch")
             gpu = logo("RTX 4060\n8GB", "nvidia")

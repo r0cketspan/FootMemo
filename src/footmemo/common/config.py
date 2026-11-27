@@ -92,7 +92,7 @@ def load_settings(*, environ: Mapping[str, str] | None = None,
 
     api_key = values.get("OPENAI_API_KEY") or None
     memory_host = values.get("FOOTMEMO_MEMORY_HOST", "127.0.0.1")
-    memory_port = _port(values, "FOOTMEMO_MEMORY_PORT", 8001)
+    memory_port = _port(values, "FOOTMEMO_MEMORY_PORT", 8011)
 
     memory_url = values.get("FOOTMEMO_MEMORY_URL", f"http://{memory_host}:{memory_port}")
     if not memory_url.startswith(("http://", "https://")):

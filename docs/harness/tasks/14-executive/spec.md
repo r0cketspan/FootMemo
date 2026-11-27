@@ -13,7 +13,7 @@
 ## 2. 의존 인터페이스
 | ID | 시그니처 | 상태 |
 |---|---|---|
-| C1 | `load_config("executive") -> dict`, `load_prompt("executive", version) -> str`; `get_settings().memory_url`(기본 `http://127.0.0.1:8001`) | 확정(02) |
+| C1 | `load_config("executive") -> dict`, `load_prompt("executive", version) -> str`; `get_settings().memory_url`(기본 `http://127.0.0.1:8011`) | 확정(02) |
 | C2 | `get_paths().entity_names` | 확정(02) |
 | C7 | `footmemo.memory.schemas`: `MEMORY_QUERY_PATH`, `MEMORY_HEALTH_PATH`, `MemoryQueryRequest`, `MemoryQueryResponse(answer, model_version)`, `MemoryHealthResponse(status, model_version)` (torch 없이 import) | 확정(02) |
 | D0 | `footmemo.db.models.UNCERTAIN_REASONS`, `TRACE_KINDS` — 값 고정 상수(03 2.2). 14는 이를 import해 사용(중복 정의 금지) | 확정(03) |

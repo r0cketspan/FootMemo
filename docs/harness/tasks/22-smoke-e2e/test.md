@@ -38,7 +38,7 @@
 ### C. 웹·관리자 E2E (학습 어댑터로 Memory 재기동 후)
 | # | 행동 | 기대 |
 |---|---|---|
-| 1 | `curl http://127.0.0.1:8001/api/v1/memory/health` | model_version이 학습 어댑터 표시 |
+| 1 | `curl http://127.0.0.1:8011/api/v1/memory/health` | model_version이 학습 어댑터 표시 |
 | 2 | `curl http://127.0.0.1:8000/api/v1/health` | memory_reachable true |
 | 3 | 웹에서 질문 3~5개(단일·다단계·범위 밖 1개씩 + 존재하지 않는 선수 1개) | 답변·trace·미매칭 배지, uncertain 시 사유 |
 | 4 | 각 답변 👍/👎 | feedback 저장 |

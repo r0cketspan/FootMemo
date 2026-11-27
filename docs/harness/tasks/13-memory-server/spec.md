@@ -1,4 +1,4 @@
-# 13-memory-server — Memory 모델 로드·서버(8001) (스펙)
+# 13-memory-server — Memory 모델 로드·서버(8011) (스펙)
 
 - 트랙: G · 의존: 12(chat 템플릿 계약·어댑터 형식), 02(Memory API 계약·GPU 락·설정)
 - 관련 ID: FR-19, NFR-02, NFR-10, A1, A2, A11
@@ -13,7 +13,7 @@
 ## 2. 의존 인터페이스
 | ID | 시그니처 | 상태 |
 |---|---|---|
-| C1 | `get_settings()`: `memory_host`(127.0.0.1), `memory_port`(8001), `memory_adapter_path: Path \| None`(env `MEMORY_ADAPTER_PATH`, 상대경로는 루트 기준 절대화, 존재 검사는 13 책임); `load_config("training")["model_name"]` = 베이스 모델 ID(학습과 동일 베이스 보장) | 확정(02) |
+| C1 | `get_settings()`: `memory_host`(127.0.0.1), `memory_port`(8011), `memory_adapter_path: Path \| None`(env `MEMORY_ADAPTER_PATH`, 상대경로는 루트 기준 절대화, 존재 검사는 13 책임); `load_config("training")["model_name"]` = 베이스 모델 ID(학습과 동일 베이스 보장) | 확정(02) |
 | C5 | `acquire_gpu_lock("memory-server") -> GpuLock`(`release()`), 실패 `GpuLockError`(exit_code 3) | 확정(02) |
 | C7 | `footmemo.memory.schemas`: `MEMORY_QUERY_PATH`, `MEMORY_HEALTH_PATH`, `MemoryQueryRequest`(extra=forbid, strip 후 1~2000자 검증 내장), `MemoryQueryResponse(answer, model_version)`, `MemoryHealthResponse(status: Literal["ok"], model_version)` | 확정(02) |
 | 12 | 학습 프롬프트 = `tokenizer.apply_chat_template([{"role":"user","content":q}], tokenize=False, add_generation_prompt=True)` (system 미지정 → Qwen 기본 system). 어댑터 = `models/memory/<run_id>/adapter/`(PEFT `adapter_config.json`) | 12 spec |
@@ -104,6 +104,6 @@ exec .venv/bin/uvicorn footmemo.memory.server:app --host "$HOST" --port "$PORT" 
 ## 6. 완료 기준 (DoD)
 1. `pytest tests/test_memory_server.py` (기본, CPU) 통과 — 02 계약 준수, 어댑터 경로 오류 시 기동 실패.
 2. `pytest -m gpu tests/test_memory_server.py` 통과(실제 베이스 Qwen 생성).
-3. `scripts/run_memory.sh`(어댑터 없음) 기동 → `curl -s 127.0.0.1:8001/api/v1/memory/health` = `{"status":"ok","model_version":"unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"}`, query curl 응답.
+3. `scripts/run_memory.sh`(어댑터 없음) 기동 → `curl -s 127.0.0.1:8011/api/v1/memory/health` = `{"status":"ok","model_version":"unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"}`, query curl 응답.
 4. 서버 기동 중 `footmemo train ...` 즉시 종료(코드 3).
 5. `import footmemo.memory.server`가 torch를 import하지 않음(lifespan 전).

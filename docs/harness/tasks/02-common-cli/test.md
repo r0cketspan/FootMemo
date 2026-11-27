@@ -7,7 +7,7 @@
 ### tests/test_common.py — config
 | # | 케이스 | 입력 | 기대 |
 |---|---|---|---|
-| C1 | 기본값 | `load_settings(environ={}, env_file=None)` | api_host `127.0.0.1`, api_port 8000, memory_port 8001, memory_url `http://127.0.0.1:8001`, web_port 3000, tensorboard_port 6006, app_db_url `sqlite:///<격리루트>/data/app/app.db`, cors_origins `()`, openai_api_key None, memory_adapter_path None, memory_max_new_tokens 128 |
+| C1 | 기본값 | `load_settings(environ={}, env_file=None)` | api_host `127.0.0.1`, api_port 8000, memory_port 8011, memory_url `http://127.0.0.1:8011`, web_port 3000, tensorboard_port 6006, app_db_url `sqlite:///<격리루트>/data/app/app.db`, cors_origins `()`, openai_api_key None, memory_adapter_path None, memory_max_new_tokens 128 |
 | C2 | .env 로드 | 격리 루트에 `.env` = `FOOTMEMO_API_PORT=9000\nOPENAI_API_KEY=sk-test` ; `load_settings(environ={})` | api_port 9000, openai_api_key `sk-test` |
 | C3 | env 우선 | C2 + `environ={"FOOTMEMO_API_PORT":"9100"}` | 9100 |
 | C4 | os.environ 비변경 | C2 실행 후 | `"OPENAI_API_KEY" not in os.environ` |
@@ -144,7 +144,7 @@ cd ~/workspaces/FootMemo && .venv/bin/pytest -q
 .venv/bin/python -m footmemo.common.config memory_url
 .venv/bin/python -m footmemo.common.config openai_api_key ; echo "rc=$?"
 ```
-- 기대: `8000`(또는 `.env`에 지정한 값), `http://127.0.0.1:8001`, 마지막은 키 값 없이 `조회 불가 필드` + `rc=2`.
+- 기대: `8000`(또는 `.env`에 지정한 값), `http://127.0.0.1:8011`, 마지막은 키 값 없이 `조회 불가 필드` + `rc=2`.
 
 ### H4. GPU 락 체감 확인(두 터미널)
 - 터미널 1: `.venv/bin/python -c "from footmemo.common.gpu_lock import acquire_gpu_lock as a; l=a('manual-test'); input('보유 중, Enter로 해제')"`

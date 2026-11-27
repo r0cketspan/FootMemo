@@ -33,11 +33,11 @@ GPU 케이스:
 
 | 단계 | 명령/행동 | 확인 포인트 | 기대 |
 |---|---|---|---|
-| 1 | `scripts/run_memory.sh` (어댑터 미설정) | 기동 로그 | 모델 로드 후 `Uvicorn running on http://127.0.0.1:8001` |
-| 2 | `curl -s 127.0.0.1:8001/api/v1/memory/health` | 계약 | `{"status":"ok","model_version":"unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"}` |
-| 3 | `curl -s -X POST 127.0.0.1:8001/api/v1/memory/query -H 'Content-Type: application/json' -d '{"question":"2022년 FIFA 남자 월드컵 우승국은?"}'` | 응답·지연 | `{"answer":"…","model_version":"<베이스 모델 ID>"}` — 답 내용은 베이스 모델 그대로(정확성 기대하지 않음) |
+| 1 | `scripts/run_memory.sh` (어댑터 미설정) | 기동 로그 | 모델 로드 후 `Uvicorn running on http://127.0.0.1:8011` |
+| 2 | `curl -s 127.0.0.1:8011/api/v1/memory/health` | 계약 | `{"status":"ok","model_version":"unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"}` |
+| 3 | `curl -s -X POST 127.0.0.1:8011/api/v1/memory/query -H 'Content-Type: application/json' -d '{"question":"2022년 FIFA 남자 월드컵 우승국은?"}'` | 응답·지연 | `{"answer":"…","model_version":"<베이스 모델 ID>"}` — 답 내용은 베이스 모델 그대로(정확성 기대하지 않음) |
 | 4 | `nvidia-smi` | VRAM | 서버 1개 프로세스, 사용량 메모 |
 | 5 | 서버 기동 중 `footmemo train --train tests/fixtures/tiny_train.jsonl --tag x --max-steps 1` | 락 | 즉시 종료 코드 3, `GPU 사용 중: memory-server` |
 | 6 | 서버 중지 → `MEMORY_ADAPTER_PATH=/nonexistent scripts/run_memory.sh` (env가 `.env`보다 우선 — 02) | 어댑터 오류 | 기동 실패, 경로 포함 메시지 |
 | 7 | (12 이후) `MEMORY_ADAPTER_PATH=models/memory/<run_id>/adapter scripts/run_memory.sh` → health | 어댑터 반영 | `model_version`에 run_id |
-| 8 | `ss -ltnp \| grep 8001` | 바인드 | `127.0.0.1:8001`만(0.0.0.0 아님) |
+| 8 | `ss -ltnp \| grep 8011` | 바인드 | `127.0.0.1:8011`만(0.0.0.0 아님) |

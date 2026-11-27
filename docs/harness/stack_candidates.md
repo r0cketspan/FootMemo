@@ -70,7 +70,7 @@
 | 항목 | 후보 | 장점 | 단점 | 권장 |
 |---|---|---|---|---|
 | Memory 서빙 | **2-A** 메인 FastAPI 프로세스 안에서 모델 로드 | 프로세스 1개, 호출 오버헤드 없음 | 학습/평가 시 GPU 비우려면 **웹·관리자 API 전체를 내려야 함** → 학습 중 관리자 "학습 현황"(FR-29) 조회 불가. 모델 로드 시간이 API 재시작마다 발생 | |
-| | **2-B** 별도 Memory 프로세스(FastAPI, 포트 8001)에 `POST /api/v1/memory/query`(FR-19). 메인 API(8000)는 httpx로 호출 | **Memory 서버만 내리면 GPU가 비어 학습 가능**(NFR-02), 학습 중에도 관리자 페이지 동작(FR-29), Memory 다운 시 메인 API는 FR-21 "불확실(사유: memory_unavailable)" 응답(NFR-10) | 프로세스 2개 기동, 내부 HTTP 1홉(로컬이라 수 ms 수준 — 미측정) | **권장** — NFR-02 + FR-29 + FR-21/NFR-10을 구조로 만족 |
+| | **2-B** 별도 Memory 프로세스(FastAPI, 포트 8011)에 `POST /api/v1/memory/query`(FR-19). 메인 API(8000)는 httpx로 호출 | **Memory 서버만 내리면 GPU가 비어 학습 가능**(NFR-02), 학습 중에도 관리자 페이지 동작(FR-29), Memory 다운 시 메인 API는 FR-21 "불확실(사유: memory_unavailable)" 응답(NFR-10) | 프로세스 2개 기동, 내부 HTTP 1홉(로컬이라 수 ms 수준 — 미측정) | **권장** — NFR-02 + FR-29 + FR-21/NFR-10을 구조로 만족 |
 | | **2-C** 메인 프로세스 내 로드 + `MEMORY_ENABLED` 플래그로 미로드 기동 | 프로세스 1개 | 학습 전후 전환 시 메인 API 재시작 필요, 2-A 단점 일부 잔존 | |
 
 - 추론 로딩: FR-19 문구대로 Transformers + PEFT(bnb 4bit 베이스 + LoRA 어댑터), greedy 생성. Unsloth `for_inference` 사용은 선택(미확인 이득). 평가 CLI(E/F/Qwen 단독)는 Memory 서버를 내린 상태에서 모델을 직접 로드하거나, 서버를 띄워 HTTP로 호출 — G3에서 하나로 고정.
@@ -194,7 +194,7 @@
 
 | 항목 | 권장 | 근거 |
 |---|---|---|
-| 서버 | uvicorn 0.54.0, 포트: Next 3000 / API 8000 / Memory 8001 / TensorBoard 6006 (모두 env 설정) | NFR-09 |
+| 서버 | uvicorn 0.54.0, 포트: Next 3000 / API 8000 / Memory 8011 / TensorBoard 6006 (모두 env 설정) | NFR-09 |
 | 설정 | 앱 실행 설정 = 환경변수(+ 사용자가 작성하는 `.env`, 에이전트는 `.env.example`만 생성), 학습·평가 = `configs/*.yaml`(PyYAML) | NFR-04, FR-15 |
 | 프로세스 기동 | `scripts/*.sh` 몇 개(api, memory, web, tensorboard). 프로세스 매니저 미도입 | D13(Docker 미사용), 과설계 회피 |
 | 데이터 처리 | pandas 3.1.1(ETL), Fjelstul CSV → Canonical SQLite | FR-02 |
@@ -210,7 +210,7 @@
 | S0 | Python 복구(E-1) | 0-B: apt로 dev 헤더 설치 + pyenv 3.11.9 | 현 인터프리터에 sqlite3 없음 → SQLite 전부 차단. 기존 `/usr/local` 비파괴 |
 | S1 | ML 버전 세트 | torch 2.14.1 / unsloth 2026.11.12 / transformers 5.17.0 / trl 1.15.0 / peft 0.22.0 / bnb 0.50.2 | Unsloth 상한 내 최신, pip 해석 성공. 런타임은 smoke로 검증 |
 | S2 | CUDA wheel | 1-A PyPI 기본(CUDA 13.0), 실패 시 cu126 | extra index 없이 단순, 드라이버 13.5 지원 |
-| S3 | Memory 서빙 | 2-B 별도 프로세스(8001) | Memory만 내려 학습 가능(NFR-02), 학습 중 관리자 조회(FR-29) |
+| S3 | Memory 서빙 | 2-B 별도 프로세스(8011) | Memory만 내려 학습 가능(NFR-02), 학습 중 관리자 조회(FR-29) |
 | S4 | 프론트 | Next 16 App Router + TS, Client 중심, Tailwind 4 + shadcn/ui, Recharts, fetch+폴링 | 로직은 FastAPI 한 곳, 관리자 표·차트 최소 의존 |
 | S5 | Node | Node 24 LTS via nvm (대안 26) | sudo 불필요, Windows npm 혼선 회피 |
 | S6 | 세션 | 4-A DB 세션 테이블 + HttpOnly 쿠키, argon2-cffi | 즉시 무효화, `.env` 추가 비밀 불필요 |
