@@ -1,0 +1,29 @@
+# QLoRA SFT 설정 (WMP 7장 초기값 — 실측값 아님). OOM 대응은 새 run 으로(자동 변경 없음).
+model_name: unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit
+load_in_4bit: true            # NF4
+max_seq_len: 1024             # OOM 1단계: 512
+lora:
+  r: 16                       # OOM 2단계: 8
+  alpha: 32                   # r 변경 시 alpha = 2r 유지(r 8 → alpha 16)
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]   # Attention + MLP
+train:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  num_train_epochs: 3
+  learning_rate: 2.0e-4
+  optim: adamw_8bit
+  gradient_checkpointing: unsloth
+  lr_scheduler_type: linear   # WMP 미지정 → HF 기본값을 명시 기록
+  warmup_steps: 0             # WMP 미지정 → HF 기본값
+  logging_steps: 5
+  eval_steps: 50              # val 있을 때만
+  save_strategy: epoch
+  seed: 42
+  train_on_responses_only: true   # 답변 토큰에만 loss (D26)
+val_em:
+  max_samples: 200            # 체크포인트별 val EM 계산 표본(앞에서부터, 결정적)
+  max_new_tokens: 64
+data:
+  train_path: data/splits/train.jsonl
+  val_path: data/splits/val.jsonl

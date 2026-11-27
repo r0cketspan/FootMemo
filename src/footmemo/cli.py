@@ -11,6 +11,7 @@ EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_GPU_BUSY, EXIT_COST_CAP = 0, 1, 2, 3, 4
 
 COMMAND_MODULES: tuple[str, ...] = (
     "footmemo.llm.usage_report",
+    "footmemo.training.train",
 )
 
 
