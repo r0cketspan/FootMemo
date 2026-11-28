@@ -22,6 +22,7 @@ COMMAND_MODULES: tuple[str, ...] = (
     "footmemo.ingestion.fetch",
     "footmemo.preprocessing.build",
     "footmemo.wiki.build",
+    "footmemo.synthesis.test_set",
 )
 
 

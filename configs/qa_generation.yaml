@@ -1,0 +1,19 @@
+# QA 생성·테스트 세트 설정 (08 생성). 09·10·11·22·23 은 자기 섹션을 추가만 하고 아래 키 의미를 바꾸지 않는다.
+scale: smoke                 # smoke | full (D11). 23에서 full 로 변경
+seed: 42                     # NFR-03
+sizes:                       # D11·D26. smoke train 은 200~500 범위 안
+  smoke: {train: 300, val: 50, test: 60}
+  full:  {train: 5000, val: 500, test: 500}
+qa_type_weights:             # FR-10 학습 QA 초기 비중(WMP:148-154). 09·10 사용
+  single: 0.35
+  consolidation: 0.25
+  inverse: 0.15
+  multi_hop: 0.20
+  out_of_scope: 0.05
+test_set:
+  type_weights:              # 테스트 유형 비중(D26 승인 기본값, 사용자 조정 가능)
+    single: 0.35
+    obscure: 0.25
+    multi_hop: 0.30
+    out_of_scope: 0.10
+  obscure_max_appearances: 1 # obscure 선수 후보: 해당 대회 출전 ≤ 1 경기
