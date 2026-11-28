@@ -424,3 +424,52 @@ def entity_counts(conn: sqlite3.Connection) -> dict[str, int]:
     tables: dict[str, Any] = {"tournament": "tournaments", "team": "teams", "player": "players",
                               "manager": "managers", "award": "awards"}
     return {kind: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for kind, table in tables.items()}
+
+
+# ─────────────────────────────────────────────
+# 선수 전체 목록 (player_id 순) — 07 추가
+# - 07 player 문서 대상 = players 전 행 (07 spec 4장)
+# ─────────────────────────────────────────────
+def list_players(conn: sqlite3.Connection) -> list[dict]:
+    """모든 선수를 player_id 순으로 반환한다(get_player 와 같은 키)."""
+    return _all(conn, "SELECT player_id, given_name, family_name, full_name, birth_date FROM players "
+                      "ORDER BY player_id")
+
+
+# ─────────────────────────────────────────────
+# 감독 전체 목록 (manager_id 순) — 07 추가
+# ─────────────────────────────────────────────
+def list_managers(conn: sqlite3.Connection) -> list[dict]:
+    """모든 감독을 manager_id 순으로 반환한다."""
+    return _all(conn, "SELECT manager_id, given_name, family_name, full_name, country_name FROM managers "
+                      "ORDER BY manager_id")
+
+
+# ─────────────────────────────────────────────
+# 선수 출전 기록 행 (경기일 순) — 07 추가
+# - 07 문서 source_record_ids(player_appearances:match_id:player_id) 용
+# ─────────────────────────────────────────────
+def player_appearances(conn: sqlite3.Connection, player_id: str) -> list[dict]:
+    """선수의 출전 기록을 (match_date, match_id) 순으로 반환한다."""
+    return _all(conn, """
+        SELECT a.match_id, m.tournament_id, a.team_id, a.starter, a.substitute
+        FROM player_appearances a JOIN matches m ON m.match_id = a.match_id
+        WHERE a.player_id = ? ORDER BY m.match_date, a.match_id""", (player_id,))
+
+
+# ─────────────────────────────────────────────
+# 선수 승부차기 킥 (경기일·kick_id 순) — 07 추가
+# - 승부차기는 goals 와 별도 (FR-03)
+# ─────────────────────────────────────────────
+def player_shootout_kicks(conn: sqlite3.Connection, player_id: str) -> list[dict]:
+    """선수의 승부차기 킥을 경기·대회 정보와 함께 반환한다."""
+    return _all(conn, """
+        SELECT k.kick_id, k.match_id, m.tournament_id, tr.tournament_name, m.match_date,
+               ht.team_name AS home_team_name, at.team_name AS away_team_name,
+               k.team_id, t.team_name, k.converted
+        FROM shootout_kicks k JOIN matches m ON m.match_id = k.match_id
+        JOIN tournaments tr ON tr.tournament_id = m.tournament_id
+        LEFT JOIN teams t ON t.team_id = k.team_id
+        LEFT JOIN teams ht ON ht.team_id = m.home_team_id
+        LEFT JOIN teams at ON at.team_id = m.away_team_id
+        WHERE k.player_id = ? ORDER BY m.match_date, k.match_id, k.kick_id""", (player_id,))
