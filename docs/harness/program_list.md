@@ -8,6 +8,36 @@
 
 ---
 
+## 0. 진행 상태 (작업 완료·병합 시마다 갱신)
+
+| 작업id | 작업명 | 상태 | 커밋 |
+|---|---|---|---|
+| 01-env-setup | 환경 구성 | ✅ main 병합 | 3f04f4f |
+| 02-common-cli | 공통 모듈·CLI·Memory API 계약 | ✅ main 병합 | e491861 |
+| 03-db-schema | 앱 DB 모델·마이그레이션 | ✅ main 병합 | ee7f690 |
+| 04-llm-wrapper | OpenAI 래퍼·$20 하드캡 | ✅ main 병합 | 53cf188 |
+| 05-ingestion | Fjelstul 원본 취득 | ✅ main 병합 | 60c6488 |
+| 06-canonical-etl | Canonical SQLite ETL | ✅ main 병합 | 1e07915 |
+| 07-wiki-docs | 지식 문서(Markdown) | ✅ main 병합 | 067ae4c |
+| 08-test-set | 평가 질문 선정의·격리 | ⏸ 완료·병합 승인 대기 | 4893aa5 |
+| 09-sql-qa | SQL 사실 QA | ⬜ 대기 | |
+| 10-generator-qa | Generator QA (gpt-4o-mini) | ⬜ 대기 | |
+| 11-split-dataset | 검증·중복 제거·분할 | ⬜ 대기 | |
+| 12-training | QLoRA 학습 | ✅ main 병합 | 7a4e57e |
+| 13-memory-server | Memory API 서버 | ✅ main 병합 | 8010032 |
+| 14-executive | Executive 루프 | ⬜ 대기 | |
+| 15-api-chat | 채팅 API | ⬜ 대기 | |
+| 16-verification | AI 1차 검증 | ⬜ 대기 | |
+| 17-admin-auth | 관리자 인증 | ⬜ 대기 | |
+| 18-admin-api | 관리자 API | ⬜ 대기 | |
+| 19-web-chat | 채팅 화면 | ⬜ 대기 | |
+| 20-web-admin | 관리자 화면 | ⬜ 대기 | |
+| 21-evaluation | 평가 실험 | ⬜ 대기 | |
+| 22-smoke-e2e | smoke E2E · 중간 승인 게이트 | ⬜ 대기 | |
+| 23-scale-up | 5,000/500/500 확대 | ⬜ 대기 | |
+| 24-readme-start | README 시작하기 갱신 | ⬜ 대기 | |
+| chore | 포트 8011 · §7 주석 규칙 · 구성도 교체 | ✅ main 병합 | c2db977 |
+
 ## 1. 트랙과 의존 그래프
 
 | 트랙 | 작업 | 설명 |
