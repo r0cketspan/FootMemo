@@ -17,3 +17,5 @@ test_set:
     multi_hop: 0.30
     out_of_scope: 0.10
   obscure_max_appearances: 1 # obscure 선수 후보: 해당 대회 출전 ≤ 1 경기
+sql_qa:                      # 09 SQL 사실 QA
+  total: {smoke: 150, full: 2000}   # SQL 기본 QA 수(10이 변형·관계형으로 확대해 sizes.train 목표에 근접)
