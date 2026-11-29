@@ -19,8 +19,8 @@
 | 05-ingestion | Fjelstul 원본 취득 | ✅ main 병합 | 60c6488 |
 | 06-canonical-etl | Canonical SQLite ETL | ✅ main 병합 | 1e07915 |
 | 07-wiki-docs | 지식 문서(Markdown) | ✅ main 병합 | 067ae4c |
-| 08-test-set | 평가 질문 선정의·격리 | ⏸ 완료·병합 승인 대기 | 4893aa5 |
-| 09-sql-qa | SQL 사실 QA | ⬜ 대기 | |
+| 08-test-set | 평가 질문 선정의·격리 | ✅ main 병합 | 4893aa5 |
+| 09-sql-qa | SQL 사실 QA | 🔄 진행 중 | |
 | 10-generator-qa | Generator QA (gpt-4o-mini) | ⬜ 대기 | |
 | 11-split-dataset | 검증·중복 제거·분할 | ⬜ 대기 | |
 | 12-training | QLoRA 학습 | ✅ main 병합 | 7a4e57e |
